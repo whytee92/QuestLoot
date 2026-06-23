@@ -113,3 +113,60 @@ def parse_columns(sql, table):
             cols.append(cm.group(1))
         depth += line.count("(") - line.count(")")
     return cols
+
+
+def _split_tuples(values_blob):
+    tuples = []
+    cur = []
+    depth = 0
+    in_str = False
+    esc = False
+    for ch in values_blob:
+        if in_str:
+            cur.append(ch)
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == "'":
+                in_str = False
+            continue
+        if ch == "'":
+            in_str = True
+            cur.append(ch)
+        elif ch == "(":
+            depth += 1
+            if depth > 1:
+                cur.append(ch)
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                tuples.append("".join(cur))
+                cur = []
+            else:
+                cur.append(ch)
+        elif ch == ";" and depth == 0:
+            break
+        elif depth >= 1:
+            cur.append(ch)
+    return tuples
+
+
+def parse_rows(sql, table):
+    default_cols = parse_columns(sql, table)
+    rows = []
+    pattern = re.compile(
+        r"INSERT INTO\s+[`\"]?" + re.escape(table) + r"[`\"]?\s*(\([^)]*\))?\s*VALUES",
+        re.IGNORECASE,
+    )
+    for m in pattern.finditer(sql):
+        if m.group(1):
+            cols = [c.strip(" `\"") for c in m.group(1)[1:-1].split(",")]
+        else:
+            cols = default_cols
+        blob = sql[m.end():]
+        for tup in _split_tuples(blob):
+            values = [parse_scalar(f) for f in split_fields(tup)]
+            if len(values) == len(cols):
+                rows.append(dict(zip(cols, values)))
+    return rows

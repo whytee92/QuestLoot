@@ -34,3 +34,24 @@ CREATE_SQL = (
 def test_parse_columns_returns_only_column_names_in_order():
     cols = sqlparse.parse_columns(CREATE_SQL, "item_template")
     assert cols == ["entry", "class", "name", "Quality"]
+
+
+INSERT_SQL = CREATE_SQL + (
+    "INSERT INTO `item_template` VALUES "
+    "(4977,4,'Worn Mail Boots',2),"
+    "(1234,2,'Cloth Cap',1);\n"
+)
+
+
+def test_parse_rows_maps_values_to_columns():
+    rows = sqlparse.parse_rows(INSERT_SQL, "item_template")
+    assert rows == [
+        {"entry": 4977, "class": 4, "name": "Worn Mail Boots", "Quality": 2},
+        {"entry": 1234, "class": 2, "name": "Cloth Cap", "Quality": 1},
+    ]
+
+
+def test_parse_rows_honours_explicit_insert_columns():
+    sql = CREATE_SQL + "INSERT INTO `item_template` (`entry`,`name`) VALUES (7,'X');\n"
+    rows = sqlparse.parse_rows(sql, "item_template")
+    assert rows == [{"entry": 7, "name": "X"}]
