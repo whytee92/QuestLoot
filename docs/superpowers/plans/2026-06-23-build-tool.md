@@ -301,7 +301,7 @@ def _find_paren_block(text, start):
 
 def parse_columns(sql, table):
     m = re.search(
-        r"CREATE TABLE\s+[`\"]?" + re.escape(table) + r"[`\"]?\s*",
+        r"CREATE TABLE\s+[`\"]?" + re.escape(table) + r"[`\"]?(?![A-Za-z0-9_])\s*",
         sql, re.IGNORECASE,
     )
     if not m:
@@ -415,7 +415,8 @@ def parse_rows(sql, table):
     default_cols = parse_columns(sql, table)
     rows = []
     pattern = re.compile(
-        r"INSERT INTO\s+[`\"]?" + re.escape(table) + r"[`\"]?\s*(\([^)]*\))?\s*VALUES",
+        r"INSERT INTO\s+[`\"]?" + re.escape(table)
+        + r"[`\"]?(?![A-Za-z0-9_])\s*(\([^)]*\))?\s*VALUES",
         re.IGNORECASE,
     )
     for m in pattern.finditer(sql):
@@ -1196,24 +1197,17 @@ def run(src_dir, out_dir, zones_path=RESOURCES):
                  for r in sqlparse.parse_rows(sql, "locales_quest")}
     zones = transform.load_zones(zones_path)
 
-    quests_core = {}
-    quest_names_en = {}
-    quest_names_de = {}
+    # Pass 1: Quest-Records bauen + referenzierte Item-IDs sammeln.
+    quest_records = []
     referenced_items = set()
-    referenced_zones = set()
-
     for row in quest_rows:
         rec = transform.build_quest_record(row)
         if rec is None:
             continue
-        qid = rec["questId"]
-        quests_core[qid] = [rec["minLevel"], rec["questLevel"], rec["zoneId"],
-                            rec["faction"], rec["rewardItems"]]
-        quest_names_en[qid] = row.get("Title") or ""
-        quest_names_de[qid] = quest_loc.get(qid) or row.get("Title") or ""
+        quest_records.append((row, rec))
         referenced_items.update(rec["rewardItems"])
-        referenced_zones.add(rec["zoneId"])
 
+    # Items auflösen (nur solche mit item_template-Zeile).
     items_core = {}
     item_names_en = {}
     item_names_de = {}
@@ -1226,6 +1220,24 @@ def run(src_dir, out_dir, zones_path=RESOURCES):
                                irec["slot"], irec["classMask"], irec["armorType"]]
         item_names_en[item_id] = row.get("name") or ""
         item_names_de[item_id] = item_loc.get(item_id) or row.get("name") or ""
+
+    # Pass 2: Quests schreiben, Belohnungen auf aufgelöste Items filtern,
+    # Quests ohne verbleibende Item-Belohnung verwerfen (Konsistenz-Garantie:
+    # jede ID in rewardItems existiert auch in QRB_Items + Namens-Tabellen).
+    quests_core = {}
+    quest_names_en = {}
+    quest_names_de = {}
+    referenced_zones = set()
+    for row, rec in quest_records:
+        rewards = [iid for iid in rec["rewardItems"] if iid in items_core]
+        if not rewards:
+            continue
+        qid = rec["questId"]
+        quests_core[qid] = [rec["minLevel"], rec["questLevel"], rec["zoneId"],
+                            rec["faction"], rewards]
+        quest_names_en[qid] = row.get("Title") or ""
+        quest_names_de[qid] = quest_loc.get(qid) or row.get("Title") or ""
+        referenced_zones.add(rec["zoneId"])
 
     zone_names_en = {z: transform.resolve_zone_name(zones, z, "enUS")
                      for z in referenced_zones}
