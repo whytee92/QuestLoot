@@ -30,9 +30,9 @@ function MainFrame:Create()
 
   local function Select(which)
     if which == "gear" then
-      f.gearView:Show(); f.questView:Hide()
+      f.gearView:Show(); f.questView:Hide(); f.gearView:Refresh()
     else
-      f.questView:Show(); f.gearView:Hide()
+      f.questView:Show(); f.gearView:Hide(); f.questView:Refresh()
     end
   end
   gearTab:SetScript("OnClick", function() Select("gear") end)
