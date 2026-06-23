@@ -96,7 +96,7 @@ def _find_paren_block(text, start):
 
 def parse_columns(sql, table):
     m = re.search(
-        r"CREATE TABLE\s+[`\"]?" + re.escape(table) + r"[`\"]?\s*",
+        r"CREATE TABLE\s+[`\"]?" + re.escape(table) + r"[`\"]?(?![A-Za-z0-9_])\s*",
         sql, re.IGNORECASE,
     )
     if not m:
@@ -156,7 +156,7 @@ def parse_rows(sql, table):
     default_cols = parse_columns(sql, table)
     rows = []
     pattern = re.compile(
-        r"INSERT INTO\s+[`\"]?" + re.escape(table) + r"[`\"]?\s*(\([^)]*\))?\s*VALUES",
+        r"INSERT INTO\s+[`\"]?" + re.escape(table) + r"[`\"]?(?![A-Za-z0-9_])\s*(\([^)]*\))?\s*VALUES",
         re.IGNORECASE,
     )
     for m in pattern.finditer(sql):
