@@ -35,7 +35,9 @@ function GearView:Create(parent)
       row.icon:Show()
       row.icon:SetTexture(GetItemIcon(entry.itemId) or 134400)
       local c = QRB.QUALITY_COLOR[entry.quality] or { 1, 1, 1 }
-      local hex = string.format("%02x%02x%02x", c[1] * 255, c[2] * 255, c[3] * 255)
+      local hex = string.format("%02x%02x%02x",
+        math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5),
+        math.floor(c[3] * 255 + 0.5))
       local text = "|cff" .. hex .. entry.name .. "|r"
       if entry.source then text = text .. "  |cff808080" .. entry.source .. "|r" end
       row.label:SetText(text)
