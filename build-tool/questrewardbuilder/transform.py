@@ -95,3 +95,28 @@ def build_item_record(item_row):
         "armorType": map_armor_type(item_row.get("class") or 0,
                                     item_row.get("subclass") or 0),
     }
+
+
+def load_zones(tsv_path):
+    zones = {}
+    with open(tsv_path, encoding="utf-8") as handle:
+        for line in handle:
+            line = line.rstrip("\n")
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split("\t")
+            if len(parts) < 3:
+                continue
+            zones[int(parts[0])] = {"enUS": parts[1], "deDE": parts[2]}
+    return zones
+
+
+def resolve_zone_name(zones, zone_id, locale):
+    entry = zones.get(zone_id)
+    if entry:
+        return entry[locale]
+    if zone_id < 0:
+        fallback = zones.get(-1)
+        if fallback:
+            return fallback[locale]
+    return "Zone %d" % zone_id

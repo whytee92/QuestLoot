@@ -85,3 +85,21 @@ def test_build_item_record_shape():
         "itemId": 4977, "quality": 2, "itemLevel": 22, "reqLevel": 17,
         "slot": "feet", "classMask": transform.ALL_CLASSES_MASK, "armorType": "mail",
     }
+
+
+import os
+
+RES = os.path.join(os.path.dirname(__file__), "..", "resources", "zones.tsv")
+
+
+def test_load_zones_reads_both_locales():
+    zones = transform.load_zones(RES)
+    assert zones[12] == {"enUS": "Elwynn Forest", "deDE": "Wald von Elwynn"}
+    assert zones[44]["deDE"] == "Rotkammgebirge"
+
+
+def test_resolve_zone_name_falls_back_for_unknown_id():
+    zones = transform.load_zones(RES)
+    assert transform.resolve_zone_name(zones, 12, "deDE") == "Wald von Elwynn"
+    assert transform.resolve_zone_name(zones, 99999, "enUS") == "Zone 99999"
+    assert transform.resolve_zone_name(zones, -50, "deDE") == "Sonstige"
