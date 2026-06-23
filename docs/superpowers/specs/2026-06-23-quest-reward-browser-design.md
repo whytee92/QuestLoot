@@ -18,6 +18,7 @@ Kern-Nutzen: Beim HC-Leveling schnell sehen, welche Quests im aktuellen Level-Be
 
 ### In Scope
 - Quests filtern nach Level-Range (von/bis) und Fraktion.
+- Optionaler **Gebiets-Filter** (Dropdown „Alle" / einzelnes Gebiet) zur Einschränkung auf eine Zone.
 - Nur Quests, die **mindestens ein Item** als feste oder wählbare Belohnung geben.
 - Gruppierung nach Gebiet (Zone), auf-/zuklappbar.
 - Anzeige der Belohnungs-Items pro Quest (Icon + Qualitätsfarbe).
@@ -146,12 +147,13 @@ Reine Blizzard-UI, keine Fremd-Bibliotheken. Jede Datei hat genau eine Aufgabe.
 ### `Database.lua`
 - Lädt die Lua-Datentabellen.
 - Wählt Sprache per `GetLocale()` (Fallback enUS) und mappt die passenden Namens-Tabellen.
-- API: `QRB.Database:Query(minLevel, maxLevel, faction)` → nach Gebiet gruppierte Quest-Liste.
+- API: `QRB.Database:Query(minLevel, maxLevel, faction, zoneId)` → nach Gebiet gruppierte Quest-Liste (`zoneId = nil` → alle Gebiete).
+- Liefert außerdem die Liste der in der aktuellen Range vorkommenden Gebiete, damit das Dropdown nur relevante Zonen anbietet.
 - Quest-Match-Regel: Quest fällt in die Range, wenn ihr Anzeige-Level (`questLevel`, sonst `minLevel`) in `[minLevel, maxLevel]` liegt. (Genaue Regel im Plan finalisieren.)
 
 ### `QuestListFrame.lua`
 - Das Hauptfenster (verschiebbar, schließbar).
-- Eingaben oben: Level **von** / **bis** (Eingabefelder oder Stepper) + Fraktions-Auswahl (Auto/Allianz/Horde/Beide).
+- Eingaben oben: Level **von** / **bis** (Eingabefelder oder Stepper) + Fraktions-Auswahl (Auto/Allianz/Horde/Beide) + **Gebiets-Dropdown** (Standard „Alle"; listet nur Gebiete, die in der aktuellen Range Quests haben).
 - Verdrahtet Eingaben an `Database:Query()` und übergibt Ergebnis an `QuestList`.
 
 ### `QuestList.lua`
@@ -174,7 +176,7 @@ Reine Blizzard-UI, keine Fremd-Bibliotheken. Jede Datei hat genau eine Aufgabe.
 
 ```
 ┌──────────────────────────────────────────────┐
-│ Level von [20] bis [25]   Fraktion: ⦿ Auto    │
+│ Level [20]–[25]  Fraktion: ⦿Auto  Gebiet: Alle▾│
 ├──────────────────────────────────────────────┤
 │ ▾ Das Brachland                               │
 │    • In der Schlacht verloren    [🛡️][⚔️]      │
@@ -186,6 +188,7 @@ Reine Blizzard-UI, keine Fremd-Bibliotheken. Jede Datei hat genau eine Aufgabe.
 
 - Standard-Range beim Öffnen: um das aktuelle Spieler-Level (z. B. Level−2 bis Level+3) vorbefüllt.
 - Fraktion: Standard „Auto" = Spielerfraktion (`UnitFactionGroup("player")`), umschaltbar.
+- Gebiet: Standard „Alle". Dropdown wird bei jeder Range-/Fraktions-Änderung neu befüllt (nur Gebiete mit Treffern). Bei Auswahl eines Gebiets wird die Liste auf dieses gefiltert (die Gruppierung bleibt, zeigt dann nur eine Gruppe).
 - Gebietsgruppen merken ihren Auf-/Zu-Zustand während der Sitzung.
 - Wählbare Belohnungen (Choice) und feste Belohnungen werden gleich dargestellt (optional später visuell unterschieden).
 
