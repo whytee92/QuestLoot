@@ -1150,17 +1150,11 @@ def test_generated_lua_is_valid(tmp_path):
         pytest.skip("lua interpreter not available")
     out = tmp_path / "data"
     build.run(src_dir=FIX, out_dir=str(out))
-    check = (
-        'dofile("%s"); '
-        'assert(QRB_Quests[13], "quest 13 missing"); '
-        'assert(QRB_Items[4977], "item 4977 missing"); '
-        'assert(QRB_ItemNames[4977], "name missing")'
-    ) % (str(out / "items_core.lua").replace("\\", "/"))
     # Lade alle Dateien nacheinander und prüfe Inhalte
     files = ["items_core.lua", "quests_core.lua", "names_deDE.lua"]
     script = "; ".join(
         'dofile("%s")' % str(out / f).replace("\\", "/") for f in files
-    ) + "; assert(QRB_Quests[13]); assert(QRB_Items[4977]); assert(QRB_ItemNames[4977])"
+    ) + "; assert(QRB_Quests[13]); assert(QRB_Items[4977]); assert(QRB_ItemNames_deDE[4977])"
     result = subprocess.run(["lua", "-e", script], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
 ```
@@ -1239,14 +1233,16 @@ def run(src_dir, out_dir, zones_path=RESOURCES):
                      for z in referenced_zones}
 
     os.makedirs(out_dir, exist_ok=True)
+    # Sprachneutrale Kerndaten: ein globaler Name. Lokalisierte Dateien:
+    # sprach-suffigierte Globals, damit enUS und deDE sich nicht überschreiben.
     _write(out_dir, "quests_core.lua", "QRB_Quests", quests_core)
     _write(out_dir, "items_core.lua", "QRB_Items", items_core)
-    _write(out_dir, "names_enUS.lua", "QRB_ItemNames", item_names_en)
-    _write(out_dir, "names_deDE.lua", "QRB_ItemNames", item_names_de)
-    _write(out_dir, "quests_enUS.lua", "QRB_QuestNames", quest_names_en)
-    _write(out_dir, "quests_deDE.lua", "QRB_QuestNames", quest_names_de)
-    _write(out_dir, "zones_enUS.lua", "QRB_ZoneNames", zone_names_en)
-    _write(out_dir, "zones_deDE.lua", "QRB_ZoneNames", zone_names_de)
+    _write(out_dir, "names_enUS.lua", "QRB_ItemNames_enUS", item_names_en)
+    _write(out_dir, "names_deDE.lua", "QRB_ItemNames_deDE", item_names_de)
+    _write(out_dir, "quests_enUS.lua", "QRB_QuestNames_enUS", quest_names_en)
+    _write(out_dir, "quests_deDE.lua", "QRB_QuestNames_deDE", quest_names_de)
+    _write(out_dir, "zones_enUS.lua", "QRB_ZoneNames_enUS", zone_names_en)
+    _write(out_dir, "zones_deDE.lua", "QRB_ZoneNames_deDE", zone_names_de)
     return {"quests": len(quests_core), "items": len(items_core)}
 
 

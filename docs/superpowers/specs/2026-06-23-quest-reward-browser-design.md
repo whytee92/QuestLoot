@@ -135,9 +135,8 @@ QRB_Items = {
 
 ### `data/names_enUS.lua` / `data/names_deDE.lua`
 ```lua
-QRB_ItemNames = {  -- pro Sprache eine Datei, gleiche globale Variable
-  [4977] = "Worn Mail Boots",
-}
+-- sprach-suffigierte Globals, damit beide Sprachen gleichzeitig geladen sein können
+QRB_ItemNames_enUS = { [4977] = "Worn Mail Boots", }   -- bzw. QRB_ItemNames_deDE
 ```
 
 ### `data/quests_enUS.lua` / `data/quests_deDE.lua`
@@ -243,7 +242,7 @@ Reine Blizzard-UI, keine Fremd-Bibliotheken. Jede Datei hat genau eine Aufgabe.
 
 ## 8. Lokalisierung
 - Client-Sprache via `GetLocale()`; unterstützt `enUS`, `deDE`. Andere Locales → Fallback `enUS`.
-- Nur die aktive Sprachdatei wird tatsächlich genutzt (beide werden vom TOC geladen, aber das ist leichtgewichtig; alternativ bedingtes Laden im Plan prüfen).
+- Beide Sprachdateien werden vom TOC geladen, belegen aber **sprach-suffigierte Globals** (`QRB_ItemNames_enUS` / `_deDE` usw.); `Database.lua` wählt zur Laufzeit die aktive Sprache aus. Kein Überschreiben.
 
 ---
 
