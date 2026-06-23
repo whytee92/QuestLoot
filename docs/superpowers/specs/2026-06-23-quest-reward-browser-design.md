@@ -123,14 +123,15 @@ QRB_Quests = {
 ### `data/items_core.lua` (sprachneutral)
 ```lua
 QRB_Items = {
-  -- [itemID] = { quality, itemLevel, reqLevel, slot, classMask }
+  -- [itemID] = { quality, itemLevel, reqLevel, slot, classMask, armorType }
   --   quality   0..5  (grau..legendär)
-  --   slot      Anzeige-Slot-Code (z. B. "head","chest","feet","weapon1h","trinket")
-  --   classMask Bitmaske der nutzbaren Spielerklassen (für Klassen-Filter im Gear-Tab)
-  [4977] = { 1, 22, 17, "feet", 0x7FF },
+  --   slot      Anzeige-Slot-Code (z. B. "head","chest","feet","weapon1h","trinket") oder nil
+  --   classMask Klassen-Bitmaske der nutzbaren Klassen (1503 = alle)
+  --   armorType "cloth"/"leather"/"mail"/"plate"/"shield" oder nil (bei Nicht-Rüstung)
+  [4977] = { 2, 22, 17, "feet", 1503, "mail" },
 }
 ```
-> `classMask` kombiniert `AllowableClass` mit der Rüstungstyp-Logik; `0x7FF` = alle Klassen.
+> Der Gear-Tab nutzt `classMask` (harte Klassen-Restriktion) und `armorType` getrennt, um Tauglichkeit zu bestimmen.
 
 ### `data/names_enUS.lua` / `data/names_deDE.lua`
 ```lua
