@@ -165,6 +165,7 @@ Reine Blizzard-UI, keine Fremd-Bibliotheken. Jede Datei hat genau eine Aufgabe.
 - Lädt die Lua-Datentabellen.
 - Wählt Sprache per `GetLocale()` (Fallback enUS) und mappt die passenden Namens-Tabellen.
 - Baut beim Login einen **Index Item → Quell-Quest(s)** auf (Umkehrung von Quest → Belohnungs-Items), damit der Gear-Tab pro Item die Quelle anzeigen kann.
+- **Gebietsnamen** werden primär zur Laufzeit über die Client-API `C_Map.GetAreaInfo(areaId)` aufgelöst (lokalisiert, deckt auch Dungeons/Unterzonen ab). Die ausgelieferte `zones.tsv` dient nur als Fallback, falls die API fehlt/nichts liefert; letzter Notnagel „Zone <id>". Ergebnisse werden gecacht.
 - API Quest-Tab: `QRB.Database:QueryQuests(minLevel, maxLevel, faction, zoneId)` → nach Gebiet gruppierte Quest-Liste (`zoneId = nil` → alle). Liefert zusätzlich die Liste der Gebiete mit Treffern (fürs Dropdown).
 - API Gear-Tab: `QRB.Database:QueryGear(minLevel, maxLevel, classFilter, slotFilter, minQuality)` → nach Slot gruppierte Item-Liste, je Slot sortiert nach Qualität, dann Item-Level absteigend. Pro Item die Quell-Quest(s) aus dem Index.
 - Quest-Match-Regel: Anzeige-Level (`questLevel`, sonst `minLevel`) in `[minLevel, maxLevel]`. (Genaue Regel im Plan finalisieren.)

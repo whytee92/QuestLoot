@@ -98,3 +98,19 @@ H.test("query gear excludes unusable armor type", function()
   local res = QRB.Database:QueryGear(20, 25, "MAGE", "feet", 0)
   H.eq(#res.groups, 0)
 end)
+
+H.test("zone name prefers client api when available", function()
+  -- Fixture-Zone 44 hat in der Datei "Redridge Mountains"; die API gewinnt.
+  _G.C_Map = { GetAreaInfo = function(id) return id == 44 and "API-Rotkamm" or nil end }
+  local QRB = load_db()
+  H.eq(QRB.Database:ZoneName(44), "API-Rotkamm")   -- aus der API
+  H.eq(QRB.Database:ZoneName(10), "Duskwood")        -- API nil -> Datei-Fallback
+  _G.C_Map = nil
+end)
+
+H.test("zone name falls back to shipped data without api", function()
+  _G.C_Map = nil
+  local QRB = load_db()
+  H.eq(QRB.Database:ZoneName(44), "Redridge Mountains")  -- aus zones-Datei
+  H.eq(QRB.Database:ZoneName(99999), "Zone 99999")       -- nichts -> Notnagel
+end)

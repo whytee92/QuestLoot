@@ -16,6 +16,7 @@ function DB:Init()
   self.zoneNames = pick("QRB_ZoneNames", locale)
   self.quests = QRB_Quests or {}
   self.items = QRB_Items or {}
+  self._zoneCache = {}
   -- Item → Quest-Index
   self.itemToQuests = {}
   for questId, q in pairs(self.quests) do
@@ -41,8 +42,21 @@ function DB:QuestName(questId)
   return self.questNames[questId] or ("Quest " .. questId)
 end
 
+-- Zonennamen primär zur Laufzeit über die Client-API auflösen
+-- (C_Map.GetAreaInfo liefert lokalisierte Namen für ALLE Gebiete inkl. Dungeons),
+-- mit der ausgelieferten zones.tsv als Fallback und "Zone <id>" als letzter Notnagel.
 function DB:ZoneName(zoneId)
-  return self.zoneNames[zoneId] or ("Zone " .. zoneId)
+  if not zoneId then return "Zone ?" end
+  local cache = self._zoneCache
+  if cache and cache[zoneId] then return cache[zoneId] end
+  local name
+  if zoneId > 0 and C_Map and C_Map.GetAreaInfo then
+    local apiName = C_Map.GetAreaInfo(zoneId)
+    if apiName and apiName ~= "" then name = apiName end
+  end
+  name = name or self.zoneNames[zoneId] or ("Zone " .. zoneId)
+  if cache then cache[zoneId] = name end
+  return name
 end
 
 local function factionMatches(want, have)
