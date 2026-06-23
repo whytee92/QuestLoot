@@ -1,4 +1,4 @@
-# Quest-Reward-Browser — Design-Spec
+# Quest-/Gear-Reward-Browser — Design-Spec
 
 **Datum:** 2026-06-23
 **Plattform:** WoW Classic Era Hardcore (Client 1.15.x)
@@ -8,27 +8,37 @@
 
 ## 1. Ziel
 
-Ein Addon, mit dem der Spieler eine **Level-Range** einstellt und daraufhin **alle Quests dieses Bereichs sieht, die ein Item als Belohnung geben** — gruppiert nach Gebiet. Pro Quest werden die Belohnungs-Items als Icons angezeigt; Hover zeigt den normalen Spiel-Tooltip, Shift-Klick fügt den Item-Link in den Chat ein.
+Ein Addon, das beantwortet: **„Wo bekomme ich gutes Gear beim Leveln?"** Es zeigt Item-Belohnungen aus Quests aus **zwei Blickwinkeln** (zwei Tabs auf derselben Datenbasis):
 
-Kern-Nutzen: Beim HC-Leveling schnell sehen, welche Quests im aktuellen Level-Bereich lohnenswerte Item-Belohnungen bieten — inklusive Items, die es **nur** als Questbelohnung gibt.
+- **Tab „Nach Gear" (Standard):** Gear-zuerst. Der Spieler filtert nach Slot / Level / Klassen-Tauglichkeit / Qualität und sieht das passende Gear, **nach Slot gruppiert und innerhalb des Slots beste-zuerst sortiert**. Pro Item steht die Quelle dabei (aus welcher Quest / welchem Gebiet).
+- **Tab „Nach Quest":** Quest-zuerst. Der Spieler stellt eine **Level-Range** ein und sieht alle Quests des Bereichs mit Item-Belohnung, **nach Gebiet gruppiert**, pro Quest die Belohnungs-Icons.
+
+Beide Tabs: Hover zeigt den echten Spiel-Tooltip, Shift-Klick legt den Item-Link in den Chat.
+
+Kern-Nutzen: Beim HC-Leveling schnell das beste erreichbare Gear pro Slot finden — inklusive Items, die es **nur** als Questbelohnung gibt — und sofort wissen, woher.
 
 ---
 
 ## 2. Scope
 
 ### In Scope
-- Quests filtern nach Level-Range (von/bis) und Fraktion.
-- Optionaler **Gebiets-Filter** (Dropdown „Alle" / einzelnes Gebiet) zur Einschränkung auf eine Zone.
-- Nur Quests, die **mindestens ein Item** als feste oder wählbare Belohnung geben.
-- Gruppierung nach Gebiet (Zone), auf-/zuklappbar.
-- Anzeige der Belohnungs-Items pro Quest (Icon + Qualitätsfarbe).
-- Item-Tooltip via Spiel-Engine + Shift-Klick-Chat-Link.
+- **Zwei Tabs** auf derselben Datenbasis: „Nach Gear" (Standard) und „Nach Quest".
+- **Tab „Nach Gear":**
+  - Filter: Slot, Level-Range, Klassen-Tauglichkeit (nur tragbar/nutzbar für die gewählte Klasse), Qualität.
+  - Gruppierung nach **Slot**, innerhalb des Slots sortiert **nach Qualität, dann Item-Level absteigend** (beste zuerst).
+  - Pro Item: Icon + Name (Qualitätsfarbe) + Item-Level + Quell-Quest/Gebiet.
+- **Tab „Nach Quest":**
+  - Filter: Level-Range, Fraktion, optionaler **Gebiets-Filter** (Dropdown „Alle" / einzelnes Gebiet).
+  - Gruppierung nach **Gebiet**, auf-/zuklappbar; pro Quest die Belohnungs-Item-Icons.
+- Quelle: Es werden **nur Quest-Belohnungen** berücksichtigt (beide Tabs).
+- Gemeinsam: Item-Tooltip via Spiel-Engine + Shift-Klick-Chat-Link.
 - Mehrsprachig: **enUS** und **deDE**, automatische Erkennung der Client-Sprache.
 - Automatischer Fraktions-Filter (Spielerfraktion erkannt, umschaltbar auf „beide").
 
 ### Out of Scope (bewusst, evtl. später)
-- Vollständiger Item-Katalog / Item-zentrierte Suche (früher erwogen, verworfen).
+- Vollständiger Item-Katalog (alle Items des Spiels, auch ohne Quest-Quelle).
 - Quellen außer Quests (Mob-Drops, Händler, Handwerk) — Datenschema bleibt aber modular erweiterbar.
+- Freitext-Namenssuche nach Items (aktuell über Slot-/Filter gelöst, nicht über Suchfeld).
 - Quest-Schritte / Wegpunkte / Karte (das macht Questie).
 - Quests ohne Item-Belohnung (nur Gold/EP).
 - Weitere Sprachen außer enUS/deDE.
@@ -74,7 +84,8 @@ Benötigte Tabellen:
 
 **`locales_quest`:** `entry`, `Title_loc3` (deDE).
 
-**`item_template`:** `entry`, `name`, `Quality`, `ItemLevel`, `InventoryType`.
+**`item_template`:** `entry`, `name`, `Quality`, `ItemLevel`, `RequiredLevel`, `class` (Item-Klasse, z. B. Waffe/Rüstung), `subclass` (z. B. Platte/Kette/Leder/Stoff bzw. Waffentyp), `InventoryType` (Slot), `AllowableClass` (Klassen-Bitmaske; 0/−1 = alle).
+> Die zusätzlichen Felder (`class`/`subclass`/`InventoryType`/`AllowableClass`/`RequiredLevel`) braucht der **Gear-Tab** für Slot-Gruppierung, Klassen-Tauglichkeit und Beste-zuerst-Sortierung.
 
 **`locales_item`:** `entry`, `name_loc3` (deDE).
 
@@ -89,8 +100,10 @@ Benötigte Tabellen:
    - `RequiredRaces == 0` → **beide** Fraktionen.
    - Nur Allianz-Bits → `A`; nur Horde-Bits → `H`; gemischt/0 → `B`.
 4. Gebiet bestimmen: `ZoneOrSort > 0` → Zonen-ID via AreaTable-Map; `ZoneOrSort < 0` → Sort-Kategorie (Berufe/Klassen → unter „Sonstige" gruppieren).
-5. Belohnungs-Item-IDs sammeln (feste + wählbare). Für jede eindeutige Item-ID Name + Qualität aus `item_template` ziehen.
-6. Lua-Dateien schreiben (siehe 5).
+5. Belohnungs-Item-IDs sammeln (feste + wählbare). Für jede eindeutige Item-ID die Item-Felder aus `item_template` ziehen (Qualität, Item-Level, Mindest-Level, Slot, Rüstungs-/Waffentyp, Klassen-Erlaubnis).
+6. Slot-Kategorie ableiten: `InventoryType` → Anzeige-Slot (Kopf, Schultern, Brust, Hände, Füße, Waffe 1H/2H, Schmuck, …). Mapping-Tabelle im Tool.
+7. Klassen-Tauglichkeit ableiten: `AllowableClass`-Bitmaske + (bei Rüstung) `subclass` (Platte/Kette/Leder/Stoff) → welche Klassen das Item nutzen können.
+8. Lua-Dateien schreiben (siehe 5).
 
 ---
 
@@ -110,10 +123,14 @@ QRB_Quests = {
 ### `data/items_core.lua` (sprachneutral)
 ```lua
 QRB_Items = {
-  -- [itemID] = { quality }  -- quality 0..5 (grau..legendär)
-  [4977] = { 1 },
+  -- [itemID] = { quality, itemLevel, reqLevel, slot, classMask }
+  --   quality   0..5  (grau..legendär)
+  --   slot      Anzeige-Slot-Code (z. B. "head","chest","feet","weapon1h","trinket")
+  --   classMask Bitmaske der nutzbaren Spielerklassen (für Klassen-Filter im Gear-Tab)
+  [4977] = { 1, 22, 17, "feet", 0x7FF },
 }
 ```
+> `classMask` kombiniert `AllowableClass` mit der Rüstungstyp-Logik; `0x7FF` = alle Klassen.
 
 ### `data/names_enUS.lua` / `data/names_deDE.lua`
 ```lua
@@ -144,38 +161,67 @@ QRB_ZoneNames = {
 
 Reine Blizzard-UI, keine Fremd-Bibliotheken. Jede Datei hat genau eine Aufgabe.
 
-### `Database.lua`
+### `Database.lua` (gemeinsame Datenschicht für beide Tabs)
 - Lädt die Lua-Datentabellen.
 - Wählt Sprache per `GetLocale()` (Fallback enUS) und mappt die passenden Namens-Tabellen.
-- API: `QRB.Database:Query(minLevel, maxLevel, faction, zoneId)` → nach Gebiet gruppierte Quest-Liste (`zoneId = nil` → alle Gebiete).
-- Liefert außerdem die Liste der in der aktuellen Range vorkommenden Gebiete, damit das Dropdown nur relevante Zonen anbietet.
-- Quest-Match-Regel: Quest fällt in die Range, wenn ihr Anzeige-Level (`questLevel`, sonst `minLevel`) in `[minLevel, maxLevel]` liegt. (Genaue Regel im Plan finalisieren.)
+- Baut beim Login einen **Index Item → Quell-Quest(s)** auf (Umkehrung von Quest → Belohnungs-Items), damit der Gear-Tab pro Item die Quelle anzeigen kann.
+- API Quest-Tab: `QRB.Database:QueryQuests(minLevel, maxLevel, faction, zoneId)` → nach Gebiet gruppierte Quest-Liste (`zoneId = nil` → alle). Liefert zusätzlich die Liste der Gebiete mit Treffern (fürs Dropdown).
+- API Gear-Tab: `QRB.Database:QueryGear(minLevel, maxLevel, classFilter, slotFilter, minQuality)` → nach Slot gruppierte Item-Liste, je Slot sortiert nach Qualität, dann Item-Level absteigend. Pro Item die Quell-Quest(s) aus dem Index.
+- Quest-Match-Regel: Anzeige-Level (`questLevel`, sonst `minLevel`) in `[minLevel, maxLevel]`. (Genaue Regel im Plan finalisieren.)
+- Gear-Match-Regel: Item ist Belohnung einer Quest, deren Anzeige-Level in der Range liegt; Klassen-/Slot-/Qualitäts-Filter greifen zusätzlich. (Alternative — nach `reqLevel` des Items filtern — im Plan abwägen.)
 
-### `QuestListFrame.lua`
-- Das Hauptfenster (verschiebbar, schließbar).
-- Eingaben oben: Level **von** / **bis** (Eingabefelder oder Stepper) + Fraktions-Auswahl (Auto/Allianz/Horde/Beide) + **Gebiets-Dropdown** (Standard „Alle"; listet nur Gebiete, die in der aktuellen Range Quests haben).
-- Verdrahtet Eingaben an `Database:Query()` und übergibt Ergebnis an `QuestList`.
+### `MainFrame.lua` (Fenster-Rahmen + Tab-Umschalter)
+- Das Hauptfenster (verschiebbar, schließbar), zwei Tabs: **„Nach Gear"** (Standard) und **„Nach Quest"**.
+- Hält die gemeinsame Kopfzeile und schaltet zwischen `GearView` und `QuestView` um.
 
-### `QuestList.lua`
-- Rendert die nach Gebiet gruppierte, auf-/zuklappbare Liste.
+### `GearView.lua` (Tab „Nach Gear")
+- Filter-Leiste: **Slot**-Dropdown, Level **von/bis**, **Klassen**-Auswahl (Standard = eigene Klasse), **Mindest-Qualität**.
+- Rendert die nach Slot gruppierte Liste, je Item eine Zeile: Icon + Name (Qualitätsfarbe) + ilvl + Quell-Quest/Gebiet.
+- Virtuelles Scrollen.
+
+### `QuestView.lua` (Tab „Nach Quest")
+- Filter-Leiste: Level **von/bis**, Fraktion (Auto/Allianz/Horde/Beide), **Gebiets-Dropdown** (Standard „Alle"; nur Gebiete mit Treffern).
+- Rendert die nach Gebiet gruppierte, auf-/zuklappbare Quest-Liste; pro Quest die Belohnungs-Icons.
+- Virtuelles Scrollen.
+
+### `ResultList.lua` (gemeinsam genutzt)
+- Generische, virtuell scrollende, gruppierbare Liste, die beide Views mit unterschiedlichen Zeilen-Renderern verwenden.
 - **Virtuelles Scrollen:** nur sichtbare Zeilen werden gerendert (konstante Render-Kosten auch bei vielen Treffern).
-- Pro Quest-Zeile: Quest-Name + Belohnungs-Item-Icons (in Qualitätsfarbe).
 
-### `Tooltip.lua`
-- Hover über Belohnungs-Icon → `GameTooltip:SetItemByID(itemID)` (Engine rendert den echten Item-Tooltip).
-- Shift-Klick auf Icon → Item-Link in die Chat-Eingabe (`ChatEdit_InsertLink`).
+### `Tooltip.lua` (gemeinsam)
+- Hover über Item-Icon/-Zeile → `GameTooltip:SetItemByID(itemID)` (Engine rendert den echten Item-Tooltip) + angehängte Quellen-Zeile.
+- Shift-Klick → Item-Link in die Chat-Eingabe (`ChatEdit_InsertLink`).
 
 ### `Main.lua` + `QuestRewardBrowser.toc`
 - TOC: Interface-Version 1.15.x, listet alle Daten- und Code-Dateien in Ladereihenfolge.
 - Slash-Command `/qb` (Alias `/quests`) zum Öffnen/Schließen.
-- Initialisierung beim Login.
+- Initialisierung beim Login; merkt sich aktiven Tab + letzte Filter pro Sitzung.
 
 ---
 
 ## 7. UI-Verhalten
 
+### Tab „Nach Gear" (Standard)
+```
+┌────────────────────────────────────────────────┐
+│ [ Nach Gear ] [ Nach Quest ]                     │
+│ Slot: Füße▾  Level [20]–[25]  Klasse: Krieger▾   │
+├────────────────────────────────────────────────┤
+│ ▾ Füße                                          │
+│   [⬛blau] Hanzelfaust-Stiefel  ilvl 24          │
+│           ← aus „Taragaman der Hungerer" (Rotkamm)│
+│   [⬛grün] Abgenutzte Kettenstiefel ilvl 20      │
+│           ← aus „Galardell-Tal" (Rotkamm)        │
+└────────────────────────────────────────────────┘
+```
+- Standard-Slot beim Öffnen: „Alle" (oder zuletzt gewählt); Klasse: eigene Klasse.
+- Innerhalb des Slots **beste zuerst** (Qualität ↓, dann ilvl ↓).
+- Klassen-Filter blendet Items aus, die die gewählte Klasse nicht tragen/nutzen kann.
+
+### Tab „Nach Quest"
 ```
 ┌──────────────────────────────────────────────┐
+│ [ Nach Gear ] [ Nach Quest ]                  │
 │ Level [20]–[25]  Fraktion: ⦿Auto  Gebiet: Alle▾│
 ├──────────────────────────────────────────────┤
 │ ▾ Das Brachland                               │
@@ -186,10 +232,10 @@ Reine Blizzard-UI, keine Fremd-Bibliotheken. Jede Datei hat genau eine Aufgabe.
 └──────────────────────────────────────────────┘
 ```
 
-- Standard-Range beim Öffnen: um das aktuelle Spieler-Level (z. B. Level−2 bis Level+3) vorbefüllt.
-- Fraktion: Standard „Auto" = Spielerfraktion (`UnitFactionGroup("player")`), umschaltbar.
-- Gebiet: Standard „Alle". Dropdown wird bei jeder Range-/Fraktions-Änderung neu befüllt (nur Gebiete mit Treffern). Bei Auswahl eines Gebiets wird die Liste auf dieses gefiltert (die Gruppierung bleibt, zeigt dann nur eine Gruppe).
-- Gebietsgruppen merken ihren Auf-/Zu-Zustand während der Sitzung.
+- Standard-Range beim Öffnen: um das aktuelle Spieler-Level (z. B. Level−2 bis Level+3) vorbefüllt (beide Tabs).
+- Fraktion: Standard „Auto" = Spielerfraktion (`UnitFactionGroup("player")`), umschaltbar (Quest-Tab).
+- Gebiet: Standard „Alle". Dropdown wird bei jeder Range-/Fraktions-Änderung neu befüllt (nur Gebiete mit Treffern). Bei Auswahl eines Gebiets wird die Liste auf dieses gefiltert.
+- Gruppen (Gebiet bzw. Slot) merken ihren Auf-/Zu-Zustand während der Sitzung.
 - Wählbare Belohnungen (Choice) und feste Belohnungen werden gleich dargestellt (optional später visuell unterschieden).
 
 ---
@@ -218,7 +264,7 @@ Reine Blizzard-UI, keine Fremd-Bibliotheken. Jede Datei hat genau eine Aufgabe.
 ---
 
 ## 11. Spätere Erweiterungen (nicht jetzt bauen)
-- Weitere Quellen (Vendor/Handwerk/Drop) über zusätzliche `sources_*.lua`.
-- Item-zentrierte Suche als zweiter Tab.
-- Filter nach Item-Qualität / Rüstungstyp innerhalb der Quest-Liste.
-- Markierung bereits abgeschlossener Quests (via `C_QuestLog`).
+- Weitere Quellen (Vendor/Handwerk/Drop) über zusätzliche `sources_*.lua` — würde im Gear-Tab pro Item mehrere Quellen zeigen.
+- Freitext-Namenssuche nach Items (Suchfeld).
+- Markierung bereits abgeschlossener Quests bzw. bereits besessener Items (via `C_QuestLog` / Bag-Scan).
+- Visuelle Unterscheidung von Auswahl- vs. festen Belohnungen.
