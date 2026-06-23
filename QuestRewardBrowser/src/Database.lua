@@ -83,3 +83,63 @@ function DB:QueryQuests(minLevel, maxLevel, faction, zoneId)
   end
   return { groups = groups, zones = zones }
 end
+
+-- Item ist in Range, wenn EINE Quell-Quest ihren Anzeige-Level in [min,max] hat.
+function DB:_itemInRange(itemId, minLevel, maxLevel)
+  local inRange = {}
+  for _, questId in ipairs(self:GetSources(itemId)) do
+    local q = self.quests[questId]
+    if q then
+      local level = q[2] > 0 and q[2] or q[1]
+      if level >= minLevel and level <= maxLevel then
+        table.insert(inRange, questId)
+      end
+    end
+  end
+  return inRange
+end
+
+local SLOT_INDEX
+function DB:_slotIndex(slot)
+  if not SLOT_INDEX then
+    SLOT_INDEX = {}
+    for i, s in ipairs(QRB.SLOT_ORDER) do SLOT_INDEX[s] = i end
+  end
+  return SLOT_INDEX[slot] or 999
+end
+
+-- Liefert { groups = { {slot, label, items={ {itemId, quality, itemLevel, name, sources} } } } }
+function DB:QueryGear(minLevel, maxLevel, classToken, slotFilter, minQuality)
+  minQuality = minQuality or 0
+  local bySlot = {}
+  for itemId, it in pairs(self.items) do
+    local quality, itemLevel, _, slot = it[1], it[2], it[3], it[4]
+    if slot and quality >= minQuality
+        and (slotFilter == nil or slot == slotFilter)
+        and QRB.canUse({ classMask = it[5], armorType = it[6] }, classToken) then
+      local sources = self:_itemInRange(itemId, minLevel, maxLevel)
+      if #sources > 0 then
+        local bucket = bySlot[slot]
+        if not bucket then bucket = {}; bySlot[slot] = bucket end
+        table.insert(bucket, {
+          itemId = itemId, quality = quality, itemLevel = itemLevel,
+          name = self:ItemName(itemId), sources = sources,
+        })
+      end
+    end
+  end
+  local slots = {}
+  for slot in pairs(bySlot) do table.insert(slots, slot) end
+  table.sort(slots, function(a, b) return self:_slotIndex(a) < self:_slotIndex(b) end)
+  local groups = {}
+  for _, slot in ipairs(slots) do
+    local items = bySlot[slot]
+    table.sort(items, function(a, b)
+      if a.quality ~= b.quality then return a.quality > b.quality end
+      if a.itemLevel ~= b.itemLevel then return a.itemLevel > b.itemLevel end
+      return a.name < b.name
+    end)
+    groups[#groups + 1] = { slot = slot, label = QRB.SLOT_LABEL[slot] or slot, items = items }
+  end
+  return { groups = groups }
+end

@@ -60,3 +60,41 @@ H.test("query quests filters by zone and lists zones", function()
   local all = QRB.Database:QueryQuests(20, 25, "B", nil)
   H.eq(#all.zones, 2)
 end)
+
+H.test("query gear groups by slot, best first, class+range filtered", function()
+  local QRB = load_db()
+  -- Krieger, Level 20-25, alle Slots, Mindestqualität 0
+  local res = QRB.Database:QueryGear(20, 25, "WARRIOR", nil, 0)
+  local slots = {}
+  for _, grp in ipairs(res.groups) do slots[grp.slot] = grp.items end
+  -- feet (4977) und weapon1h (1234) und finger (6000) in Range; hands (5000) raus (Quest Lvl 40)
+  H.truthy(slots["feet"]); H.truthy(slots["weapon1h"]); H.truthy(slots["finger"])
+  H.eq(slots["hands"], nil)
+  -- jedes Gear-Item trägt seine Quelle
+  H.eq(slots["feet"][1].itemId, 4977)
+  H.eq(slots["feet"][1].sources[1], 13)
+end)
+
+H.test("query gear slot filter", function()
+  local QRB = load_db()
+  local res = QRB.Database:QueryGear(20, 25, "WARRIOR", "weapon1h", 0)
+  H.eq(#res.groups, 1)
+  H.eq(res.groups[1].slot, "weapon1h")
+  H.eq(res.groups[1].items[1].itemId, 1234)
+end)
+
+H.test("query gear quality floor", function()
+  local QRB = load_db()
+  -- Mindestqualität 3 (blau) -> nur 4977 (Qualität 3) bleibt
+  local res = QRB.Database:QueryGear(20, 25, "WARRIOR", nil, 3)
+  local count = 0
+  for _, grp in ipairs(res.groups) do count = count + #grp.items end
+  H.eq(count, 1)
+end)
+
+H.test("query gear excludes unusable armor type", function()
+  local QRB = load_db()
+  -- Magier kann 4977 (Platte) nicht; feet-Slot daher leer/fehlt
+  local res = QRB.Database:QueryGear(20, 25, "MAGE", "feet", 0)
+  H.eq(#res.groups, 0)
+end)
