@@ -57,3 +57,59 @@ def split_fields(tuple_body):
             cur.append(ch)
     fields.append("".join(cur))
     return [f.strip() for f in fields]
+
+
+import re
+
+_NON_COLUMN = {
+    "PRIMARY", "KEY", "UNIQUE", "CONSTRAINT", "INDEX", "FULLTEXT", "SPATIAL",
+}
+
+
+def _find_paren_block(text, start):
+    """text[start] muss '(' sein. Liefert (inhalt, index_nach_schliessender_klammer)."""
+    assert text[start] == "("
+    depth = 0
+    in_str = False
+    esc = False
+    i = start
+    while i < len(text):
+        ch = text[i]
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == "'":
+                in_str = False
+        elif ch == "'":
+            in_str = True
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                return text[start + 1:i], i + 1
+        i += 1
+    raise ValueError("unbalanced parentheses")
+
+
+def parse_columns(sql, table):
+    m = re.search(
+        r"CREATE TABLE\s+[`\"]?" + re.escape(table) + r"[`\"]?\s*",
+        sql, re.IGNORECASE,
+    )
+    if not m:
+        raise ValueError("CREATE TABLE for %r not found" % table)
+    open_idx = sql.index("(", m.end())
+    body, _ = _find_paren_block(sql, open_idx)
+    cols = []
+    depth = 0
+    for raw in body.split("\n"):
+        line = raw.strip()
+        # Klammertiefe grob mitführen, damit enum(...)-Inhalte ignoriert werden
+        cm = re.match(r"[`\"]([A-Za-z0-9_]+)[`\"]", line)
+        if cm and cm.group(1).upper() not in _NON_COLUMN and depth == 0:
+            cols.append(cm.group(1))
+        depth += line.count("(") - line.count(")")
+    return cols

@@ -17,3 +17,20 @@ def test_parse_scalar_unescapes_strings():
 def test_split_fields_respects_quoted_commas():
     fields = sqlparse.split_fields("4977,'Boots, worn',22,NULL")
     assert fields == ["4977", "'Boots, worn'", "22", "NULL"]
+
+
+CREATE_SQL = (
+    "CREATE TABLE `item_template` (\n"
+    "  `entry` int(11) unsigned NOT NULL DEFAULT '0',\n"
+    "  `class` tinyint(3) NOT NULL DEFAULT '0',\n"
+    "  `name` varchar(255) NOT NULL DEFAULT '',\n"
+    "  `Quality` tinyint(3) NOT NULL DEFAULT '0',\n"
+    "  PRIMARY KEY (`entry`),\n"
+    "  KEY `idx_name` (`name`)\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8;\n"
+)
+
+
+def test_parse_columns_returns_only_column_names_in_order():
+    cols = sqlparse.parse_columns(CREATE_SQL, "item_template")
+    assert cols == ["entry", "class", "name", "Quality"]
