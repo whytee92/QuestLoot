@@ -28,3 +28,23 @@ SLOT_MAP = {
 
 def map_slot(inventory_type):
     return SLOT_MAP.get(inventory_type)
+
+
+# Klassen-Bits (Classic): Krieger1 Pala2 Jäger4 Schurke8 Priester16
+# Schamane64 Magier128 Hexer256 Druide1024
+ALL_CLASSES_MASK = 1 | 2 | 4 | 8 | 16 | 64 | 128 | 256 | 1024  # = 1503
+
+ITEM_CLASS_ARMOR = 4
+ARMOR_SUBCLASS_MAP = {1: "cloth", 2: "leather", 3: "mail", 4: "plate", 6: "shield"}
+
+
+def normalize_class_mask(allowable_class):
+    if allowable_class is None or allowable_class <= 0:
+        return ALL_CLASSES_MASK
+    return allowable_class & ALL_CLASSES_MASK
+
+
+def map_armor_type(item_class, subclass):
+    if item_class != ITEM_CLASS_ARMOR:
+        return None
+    return ARMOR_SUBCLASS_MAP.get(subclass)
