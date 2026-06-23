@@ -1,0 +1,25 @@
+## Interface: 11507
+## Title: Quest Reward Browser
+## Notes: Browse quest reward gear by slot/level or quests by level range.
+## Author: Yannic
+## Version: 0.1.0
+## SavedVariables: QuestRewardBrowserDB
+
+data\quests_core.lua
+data\items_core.lua
+data\names_enUS.lua
+data\names_deDE.lua
+data\quests_enUS.lua
+data\quests_deDE.lua
+data\zones_enUS.lua
+data\zones_deDE.lua
+
+src\Const.lua
+src\Class.lua
+src\Database.lua
+src\ResultList.lua
+src\Tooltip.lua
+src\MainFrame.lua
+src\GearView.lua
+src\QuestView.lua
+src\Main.lua

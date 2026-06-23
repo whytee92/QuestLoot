@@ -1,0 +1,17 @@
+QuestRewardBrowser = QuestRewardBrowser or {}
+local QRB = QuestRewardBrowser
+
+local function OnLogin()
+  QRB.Database:Init()
+  QRB.MainFrame:Create()
+end
+
+local loader = CreateFrame("Frame")
+loader:RegisterEvent("PLAYER_LOGIN")
+loader:SetScript("OnEvent", OnLogin)
+
+SLASH_QUESTREWARDBROWSER1 = "/qb"
+SLASH_QUESTREWARDBROWSER2 = "/quests"
+SlashCmdList["QUESTREWARDBROWSER"] = function()
+  QRB.MainFrame:Toggle()
+end
