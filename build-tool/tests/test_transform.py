@@ -74,3 +74,14 @@ def test_build_quest_record_shape():
         "questId": 13, "minLevel": 5, "questLevel": 6,
         "zoneId": 12, "faction": "A", "rewardItems": [4977],
     }
+
+
+def test_build_item_record_shape():
+    item_row = {"entry": 4977, "class": 4, "subclass": 3, "name": "Worn Mail Boots",
+                "Quality": 2, "ItemLevel": 22, "RequiredLevel": 17,
+                "InventoryType": 8, "AllowableClass": 0}
+    rec = transform.build_item_record(item_row)
+    assert rec == {
+        "itemId": 4977, "quality": 2, "itemLevel": 22, "reqLevel": 17,
+        "slot": "feet", "classMask": transform.ALL_CLASSES_MASK, "armorType": "mail",
+    }

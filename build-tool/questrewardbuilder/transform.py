@@ -82,3 +82,16 @@ def build_quest_record(quest_row):
         "faction": derive_faction(quest_row.get("RequiredRaces")),
         "rewardItems": items,
     }
+
+
+def build_item_record(item_row):
+    return {
+        "itemId": item_row["entry"],
+        "quality": item_row.get("Quality") or 0,
+        "itemLevel": item_row.get("ItemLevel") or 0,
+        "reqLevel": item_row.get("RequiredLevel") or 0,
+        "slot": map_slot(item_row.get("InventoryType") or 0),
+        "classMask": normalize_class_mask(item_row.get("AllowableClass")),
+        "armorType": map_armor_type(item_row.get("class") or 0,
+                                    item_row.get("subclass") or 0),
+    }
