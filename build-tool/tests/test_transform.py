@@ -39,3 +39,38 @@ def test_map_armor_type():
     assert transform.map_armor_type(4, 6) == "shield"
     assert transform.map_armor_type(4, 0) is None          # Schmuck/Misc
     assert transform.map_armor_type(2, 7) is None          # Waffe → kein Rüstungstyp
+
+
+def _quest_row(**over):
+    row = {"entry": 13, "Title": "Q", "MinLevel": 5, "QuestLevel": 6,
+           "ZoneOrSort": 12, "RequiredRaces": 77}
+    for i in range(1, 5):
+        row["RewItemId%d" % i] = 0
+        row["RewItemCount%d" % i] = 0
+    for i in range(1, 7):
+        row["RewChoiceItemId%d" % i] = 0
+        row["RewChoiceItemCount%d" % i] = 0
+    row.update(over)
+    return row
+
+
+def test_reward_item_ids_collects_and_dedupes_in_order():
+    row = _quest_row(RewItemId1=100, RewChoiceItemId1=200, RewChoiceItemId2=100)
+    assert transform.reward_item_ids(row) == [100, 200]
+
+
+def test_display_level_prefers_quest_level():
+    assert transform.display_level(_quest_row(QuestLevel=6, MinLevel=5)) == 6
+    assert transform.display_level(_quest_row(QuestLevel=0, MinLevel=5)) == 5
+
+
+def test_build_quest_record_returns_none_without_item_rewards():
+    assert transform.build_quest_record(_quest_row()) is None
+
+
+def test_build_quest_record_shape():
+    rec = transform.build_quest_record(_quest_row(RewItemId1=4977))
+    assert rec == {
+        "questId": 13, "minLevel": 5, "questLevel": 6,
+        "zoneId": 12, "faction": "A", "rewardItems": [4977],
+    }

@@ -48,3 +48,37 @@ def map_armor_type(item_class, subclass):
     if item_class != ITEM_CLASS_ARMOR:
         return None
     return ARMOR_SUBCLASS_MAP.get(subclass)
+
+
+REWARD_FIELDS = ["RewItemId%d" % i for i in range(1, 5)] + \
+                ["RewChoiceItemId%d" % i for i in range(1, 7)]
+
+
+def reward_item_ids(quest_row):
+    ids = []
+    for field in REWARD_FIELDS:
+        item_id = quest_row.get(field) or 0
+        if item_id and item_id not in ids:
+            ids.append(item_id)
+    return ids
+
+
+def display_level(quest_row):
+    ql = quest_row.get("QuestLevel") or 0
+    if ql > 0:
+        return ql
+    return quest_row.get("MinLevel") or 0
+
+
+def build_quest_record(quest_row):
+    items = reward_item_ids(quest_row)
+    if not items:
+        return None
+    return {
+        "questId": quest_row["entry"],
+        "minLevel": quest_row.get("MinLevel") or 0,
+        "questLevel": display_level(quest_row),
+        "zoneId": quest_row.get("ZoneOrSort") or 0,
+        "faction": derive_faction(quest_row.get("RequiredRaces")),
+        "rewardItems": items,
+    }
