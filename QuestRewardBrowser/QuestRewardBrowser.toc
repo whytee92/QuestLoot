@@ -4,6 +4,7 @@
 ## Author: Yannic
 ## Version: 0.1.0
 ## SavedVariables: QuestRewardBrowserDB
+## SavedVariablesPerCharacter: QuestRewardBrowserCharDB
 
 data\quests_core.lua
 data\items_core.lua
@@ -13,6 +14,9 @@ data\quests_enUS.lua
 data\quests_deDE.lua
 data\zones_enUS.lua
 data\zones_deDE.lua
+data\quest_detail.lua
+data\givers_enUS.lua
+data\givers_deDE.lua
 
 src\Const.lua
 src\Locale.lua
@@ -21,8 +25,11 @@ src\Database.lua
 src\ResultList.lua
 src\Tooltip.lua
 src\Widgets.lua
+src\WowheadLink.lua
 src\MainFrame.lua
+src\DetailPanel.lua
 src\GearView.lua
 src\QuestView.lua
+src\FavoritesView.lua
 src\Minimap.lua
 src\Main.lua

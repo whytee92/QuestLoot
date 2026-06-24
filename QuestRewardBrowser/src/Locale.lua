@@ -16,6 +16,9 @@ local EN = {
   DETAIL_REWARDS = "Rewards:", DETAIL_HINT = "Select a quest on the left to see its rewards.",
   SRC_QUEST = "Quest:", SRC_ZONE = "Zone:",
   MINIMAP_HINT = "Click: open/close   ·   Drag: move",
+  TAB_FAVORITES = "Favorites", GEAR_HINT = "Select an item on the left to see its sources.",
+  FAV_HINT = "No favorites yet — mark items with the star in the gear tab.",
+  DETAIL_QUESTGIVER = "Quest giver:", DETAIL_PREREQ = "Prerequisites:", COPY_HINT = "Ctrl+C to copy",
 }
 local DE = {
   TITLE = "Quest-Belohnungen",
@@ -32,6 +35,9 @@ local DE = {
   DETAIL_REWARDS = "Belohnungen:", DETAIL_HINT = "Wähle links eine Quest aus, um Belohnungen zu sehen.",
   SRC_QUEST = "Quest:", SRC_ZONE = "Gebiet:",
   MINIMAP_HINT = "Klick: öffnen/schließen   ·   Ziehen: verschieben",
+  TAB_FAVORITES = "Favoriten", GEAR_HINT = "Wähle links ein Item aus, um die Quellen zu sehen.",
+  FAV_HINT = "Noch keine Favoriten — markiere Items im Gear-Tab mit dem Stern.",
+  DETAIL_QUESTGIVER = "Questgeber:", DETAIL_PREREQ = "Vorquests:", COPY_HINT = "Strg+C zum Kopieren",
 }
 
 local SLOT_EN = {
