@@ -25,6 +25,58 @@ function GearView:Create(parent)
 
   view.minLevel, view.maxLevel = 1, 60
 
+  -- Filterleiste oben
+  local bar = CreateFrame("Frame", nil, view)
+  bar:SetPoint("TOPLEFT", 8, -6)
+  bar:SetPoint("TOPRIGHT", -8, -6)
+  bar:SetHeight(44)
+
+  local slotDD = QRB.Widgets.CreateDropdown(bar, 110, function(v) view.slot = v; view:Refresh() end)
+  slotDD:SetPoint("TOPLEFT", 0, 0)
+  local slotOpts = { { value = nil, text = "All slots" } }
+  for _, s in ipairs(QRB.SLOT_ORDER) do
+    slotOpts[#slotOpts + 1] = { value = s, text = QRB.SLOT_LABEL[s] or s }
+  end
+  slotDD:SetOptions(slotOpts)
+  slotDD:SetValue(nil)
+
+  local classDD = QRB.Widgets.CreateDropdown(bar, 100, function(v) view.classToken = v; view:Refresh() end)
+  classDD:SetPoint("LEFT", slotDD, "RIGHT", 6, 0)
+  local CLASS_LIST = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
+  local classOpts = {}
+  for _, c in ipairs(CLASS_LIST) do classOpts[#classOpts + 1] = { value = c, text = c } end
+  classDD:SetOptions(classOpts)
+
+  local qualDD = QRB.Widgets.CreateDropdown(bar, 96, function(v) view.minQuality = v; view:Refresh() end)
+  qualDD:SetPoint("LEFT", classDD, "RIGHT", 6, 0)
+  qualDD:SetOptions({
+    { value = 0, text = "Any quality" }, { value = 2, text = "Uncommon+" },
+    { value = 3, text = "Rare+" },       { value = 4, text = "Epic+" },
+  })
+  qualDD:SetValue(0)
+
+  local fromBox = QRB.Widgets.CreateLevelBox(bar, 30)
+  fromBox:SetPoint("TOPLEFT", slotDD, "BOTTOMLEFT", 6, -4)
+  local dash = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  dash:SetText("-")
+  dash:SetPoint("LEFT", fromBox, "RIGHT", 4, 0)
+  local toBox = QRB.Widgets.CreateLevelBox(bar, 30)
+  toBox:SetPoint("LEFT", dash, "RIGHT", 4, 0)
+  local lvlLabel = bar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  lvlLabel:SetText("Level")
+  lvlLabel:SetPoint("LEFT", toBox, "RIGHT", 6, 0)
+
+  local function applyLevel()
+    view.minLevel, view.maxLevel = QRB.Widgets.ParseRange(
+      fromBox:GetText(), toBox:GetText(), view.minLevel, view.maxLevel)
+    fromBox:SetText(tostring(view.minLevel))
+    toBox:SetText(tostring(view.maxLevel))
+    view:Refresh()
+  end
+  fromBox:SetScript("OnEditFocusLost", applyLevel)
+  toBox:SetScript("OnEditFocusLost", applyLevel)
+  view._fromBox, view._toBox, view._classDD = fromBox, toBox, classDD
+
   local function rowBuilder(row, entry)
     if entry.kind == "header" then
       row.icon:Hide()
@@ -48,15 +100,21 @@ function GearView:Create(parent)
   view.list = QRB.ResultList:Create(view, rowBuilder)
 
   function view:Refresh()
-    local _, classToken = UnitClass("player")
-    local res = QRB.Database:QueryGear(self.minLevel, self.maxLevel, classToken, self.slot, 0)
+    local res = QRB.Database:QueryGear(self.minLevel, self.maxLevel,
+      self.classToken, self.slot, self.minQuality or 0)
     self.list:SetData(flatten(res, QRB.Database))
   end
 
-  -- Auto-Range um Spieler-Level
+  -- Auto-Range um Spieler-Level + Defaults in die Widgets schreiben
   local lvl = UnitLevel and UnitLevel("player") or 1
   view.minLevel = math.max(1, lvl - 2)
   view.maxLevel = lvl + 3
+  view.minQuality = 0
+  local _, ownClass = UnitClass("player")
+  view.classToken = ownClass or "WARRIOR"
+  view._classDD:SetValue(view.classToken)
+  view._fromBox:SetText(tostring(view.minLevel))
+  view._toBox:SetText(tostring(view.maxLevel))
 
   return view
 end
