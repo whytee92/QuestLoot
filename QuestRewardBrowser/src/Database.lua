@@ -124,13 +124,15 @@ end
 
 -- Liefert { groups = { {slot, label, items={ {itemId, quality, itemLevel, name, sources} } } } }
 -- qualityFilter: 0 = alle Qualitäten, sonst EXAKT diese Qualität.
-function DB:QueryGear(minLevel, maxLevel, classToken, slotFilter, qualityFilter)
+-- armorFilter: nil = alle, sonst EXAKT dieser Rüstungstyp ("cloth"/"leather"/"mail"/"plate"/"shield").
+function DB:QueryGear(minLevel, maxLevel, classToken, slotFilter, qualityFilter, armorFilter)
   qualityFilter = qualityFilter or 0
   local bySlot = {}
   for itemId, it in pairs(self.items) do
     local quality, itemLevel, _, slot = it[1], it[2], it[3], it[4]
     if slot and (qualityFilter == 0 or quality == qualityFilter)
         and (slotFilter == nil or slot == slotFilter)
+        and (armorFilter == nil or it[6] == armorFilter)
         and QRB.canUse({ classMask = it[5], armorType = it[6] }, classToken) then
       local sources = self:_itemInRange(itemId, minLevel, maxLevel)
       if #sources > 0 then

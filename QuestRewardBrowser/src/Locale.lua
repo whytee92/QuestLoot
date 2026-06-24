@@ -7,6 +7,7 @@ local EN = {
   LBL_LEVEL = "Level:", LBL_TO = "to", LBL_SLOT = "Slot:", LBL_CLASS = "Class:",
   LBL_QUALITY = "Quality:", LBL_FACTION = "Faction:", LBL_ZONE = "Zone:", LBL_SEARCH = "Search:",
   OPT_ALL_SLOTS = "All slots", OPT_ANY_QUALITY = "Any quality", OPT_ALL_ZONES = "All zones",
+  LBL_ARMOR = "Armor:", OPT_ALL_ARMOR = "All armor",
   FAC_AUTO = "Auto", FAC_ALLIANCE = "Alliance", FAC_HORDE = "Horde", FAC_BOTH = "Both",
   NO_RESULTS = "No rewards match these filters.",
   RESET = "Reset filters", COUNT_REWARDS = "%d rewards", COUNT_QUESTS = "%d quests",
@@ -21,6 +22,7 @@ local DE = {
   LBL_LEVEL = "Level:", LBL_TO = "bis", LBL_SLOT = "Slot:", LBL_CLASS = "Klasse:",
   LBL_QUALITY = "Qualität:", LBL_FACTION = "Fraktion:", LBL_ZONE = "Gebiet:", LBL_SEARCH = "Suche:",
   OPT_ALL_SLOTS = "Alle Plätze", OPT_ANY_QUALITY = "Alle", OPT_ALL_ZONES = "Alle Gebiete",
+  LBL_ARMOR = "Rüstung:", OPT_ALL_ARMOR = "Alle",
   FAC_AUTO = "Auto", FAC_ALLIANCE = "Allianz", FAC_HORDE = "Horde", FAC_BOTH = "Beide",
   NO_RESULTS = "Keine Belohnungen für diese Filter.",
   RESET = "Filter zurücksetzen", COUNT_REWARDS = "%d Belohnungen", COUNT_QUESTS = "%d Quests",
@@ -50,6 +52,8 @@ local CLASS_DE = {
   WARRIOR="Krieger", PALADIN="Paladin", HUNTER="Jäger", ROGUE="Schurke", PRIEST="Priester",
   SHAMAN="Schamane", MAGE="Magier", WARLOCK="Hexenmeister", DRUID="Druide",
 }
+local ARMOR_EN = { cloth="Cloth", leather="Leather", mail="Mail", plate="Plate", shield="Shield" }
+local ARMOR_DE = { cloth="Stoff", leather="Leder", mail="Kette", plate="Platte", shield="Schild" }
 
 -- Geläufige, lokalisierte Qualitätsnamen (Farbe → Name):
 -- weiß=Gewöhnlich, grün=Ungewöhnlich, blau=Selten, lila=Episch, orange=Legendär.
@@ -60,6 +64,7 @@ local de = (GetLocale and GetLocale()) == "deDE"
 QRB.L = de and DE or EN
 QRB.SLOT_LABEL = de and SLOT_DE or SLOT_EN
 QRB.CLASS_NAME = de and CLASS_DE or CLASS_EN
+QRB.ARMOR_NAME = de and ARMOR_DE or ARMOR_EN
 QRB.QUALITY_NAME = de and QUALN_DE or QUALN_EN
 
 -- Lokalisierter Qualitätsname. Bewusst NICHT die Client-Strings

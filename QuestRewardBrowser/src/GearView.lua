@@ -45,19 +45,13 @@ function GearView:Create(parent)
     return fs
   end
 
+  -- Zeile 1: Level / Klasse / Slot / Rüstung
   local lvlLbl = label(L.LBL_LEVEL)
   local fromBox = QRB.Widgets.CreateLevelBox(bar, 30); fromBox:SetPoint("LEFT", lvlLbl, "RIGHT", 6, 0)
   local toLbl = label(L.LBL_TO, fromBox, 6)
   local toBox = QRB.Widgets.CreateLevelBox(bar, 30); toBox:SetPoint("LEFT", toLbl, "RIGHT", 6, 0)
 
-  local slotLbl = label(L.LBL_SLOT, toBox, 12)
-  local slotDD = QRB.Widgets.CreateDropdown(bar, 116, function(v) view.slot = v; view:Refresh() end)
-  slotDD:SetPoint("LEFT", slotLbl, "RIGHT", 6, 0)
-  local slotOpts = { { value = nil, text = L.OPT_ALL_SLOTS } }
-  for _, s in ipairs(QRB.SLOT_ORDER) do slotOpts[#slotOpts + 1] = { value = s, text = QRB.SLOT_LABEL[s] or s } end
-  slotDD:SetOptions(slotOpts); slotDD:SetValue(nil)
-
-  local clsLbl = label(L.LBL_CLASS, slotDD, 10)
+  local clsLbl = label(L.LBL_CLASS, toBox, 12)
   local classDD = QRB.Widgets.CreateDropdown(bar, 116, function(v) view.classToken = v; view:Refresh() end)
   classDD:SetPoint("LEFT", clsLbl, "RIGHT", 6, 0)
   local CLASS_LIST = { "WARRIOR","PALADIN","HUNTER","ROGUE","PRIEST","SHAMAN","MAGE","WARLOCK","DRUID" }
@@ -65,7 +59,25 @@ function GearView:Create(parent)
   for _, c in ipairs(CLASS_LIST) do classOpts[#classOpts + 1] = { value = c, text = QRB.CLASS_NAME[c] or c } end
   classDD:SetOptions(classOpts)
 
-  local qLbl = label(L.LBL_QUALITY, classDD, 10)
+  local slotLbl = label(L.LBL_SLOT, classDD, 10)
+  local slotDD = QRB.Widgets.CreateDropdown(bar, 116, function(v) view.slot = v; view:Refresh() end)
+  slotDD:SetPoint("LEFT", slotLbl, "RIGHT", 6, 0)
+  local slotOpts = { { value = nil, text = L.OPT_ALL_SLOTS } }
+  for _, s in ipairs(QRB.SLOT_ORDER) do slotOpts[#slotOpts + 1] = { value = s, text = QRB.SLOT_LABEL[s] or s } end
+  slotDD:SetOptions(slotOpts); slotDD:SetValue(nil)
+
+  local armorLbl = label(L.LBL_ARMOR, slotDD, 10)
+  local armorDD = QRB.Widgets.CreateDropdown(bar, 110, function(v) view.armorType = v; view:Refresh() end)
+  armorDD:SetPoint("LEFT", armorLbl, "RIGHT", 6, 0)
+  local armorOpts = { { value = nil, text = L.OPT_ALL_ARMOR } }
+  for _, a in ipairs({ "cloth", "leather", "mail", "plate", "shield" }) do
+    armorOpts[#armorOpts + 1] = { value = a, text = QRB.ARMOR_NAME[a] or a }
+  end
+  armorDD:SetOptions(armorOpts); armorDD:SetValue(nil)
+
+  -- Zeile 2: Qualität / Suche / Filter zurücksetzen
+  local qLbl = bar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  qLbl:SetText(L.LBL_QUALITY); qLbl:SetPoint("TOPLEFT", lvlLbl, "BOTTOMLEFT", 0, -12)
   local qualDD = QRB.Widgets.CreateDropdown(bar, 120, function(v) view.qualityFilter = v; view:Refresh() end)
   qualDD:SetPoint("LEFT", qLbl, "RIGHT", 6, 0)
   -- Echte WoW-Qualitätsnamen, in Qualitätsfarbe. Filter ist EXAKT diese Qualität (0 = alle).
@@ -78,9 +90,7 @@ function GearView:Create(parent)
   qualDD:SetOptions(qualOpts)
   qualDD:SetValue(0)
 
-  -- Zeile 2: Suche / Reset / Anzahl
-  local searchLbl = bar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  searchLbl:SetText(L.LBL_SEARCH); searchLbl:SetPoint("TOPLEFT", lvlLbl, "BOTTOMLEFT", 0, -10)
+  local searchLbl = label(L.LBL_SEARCH, qualDD, 12)
   local search = CreateFrame("EditBox", nil, bar, "InputBoxTemplate")
   search:SetSize(150, 20); search:SetAutoFocus(false)
   search:SetPoint("LEFT", searchLbl, "RIGHT", 8, 0)
@@ -93,7 +103,7 @@ function GearView:Create(parent)
   reset:SetScript("OnClick", function() view:ResetFilters() end)
 
   view.count = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  view.count:SetPoint("RIGHT", bar, "RIGHT", 0, -22)
+  view.count:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 0, 2)
   view.count:SetTextColor(0.78, 0.66, 0.41)
 
   local function applyLevel()
@@ -140,8 +150,8 @@ function GearView:Create(parent)
   view.emptyMsg:Hide()
 
   function view:Refresh()
-    local flat = flatten(QRB.Database:QueryGear(self.minLevel, self.maxLevel, self.classToken, self.slot, self.qualityFilter or 0),
-      QRB.Database, self.search)
+    local flat = flatten(QRB.Database:QueryGear(self.minLevel, self.maxLevel, self.classToken,
+      self.slot, self.qualityFilter or 0, self.armorType), QRB.Database, self.search)
     self.list:SetData(flat)
     self.count:SetText(string.format(L.COUNT_REWARDS, flat.count))
     if flat.count == 0 then self.emptyMsg:Show() else self.emptyMsg:Hide() end
@@ -150,16 +160,16 @@ function GearView:Create(parent)
   function view:ResetFilters()
     local lvl = UnitLevel and UnitLevel("player") or 1
     self.minLevel = math.max(1, lvl - 2); self.maxLevel = lvl + 3
-    self.slot = nil; self.qualityFilter = 0; self.search = ""
+    self.slot = nil; self.qualityFilter = 0; self.armorType = nil; self.search = ""
     local _, own = UnitClass("player"); self.classToken = own or "WARRIOR"
-    slotDD:SetValue(nil); qualDD:SetValue(0); classDD:SetValue(self.classToken)
+    slotDD:SetValue(nil); qualDD:SetValue(0); armorDD:SetValue(nil); classDD:SetValue(self.classToken)
     fromBox:SetText(tostring(self.minLevel)); toBox:SetText(tostring(self.maxLevel)); search:SetText("")
     self:Refresh()
   end
 
   -- Defaults: Auto-Range + eigene Klasse
   local lvl = UnitLevel and UnitLevel("player") or 1
-  view.minLevel = math.max(1, lvl - 2); view.maxLevel = lvl + 3; view.qualityFilter = 0
+  view.minLevel = math.max(1, lvl - 2); view.maxLevel = lvl + 3; view.qualityFilter = 0; view.armorType = nil
   local _, own = UnitClass("player"); view.classToken = own or "WARRIOR"
   classDD:SetValue(view.classToken); fromBox:SetText(tostring(view.minLevel)); toBox:SetText(tostring(view.maxLevel))
   return view
