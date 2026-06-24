@@ -19,6 +19,7 @@ src\Class.lua
 src\Database.lua
 src\ResultList.lua
 src\Tooltip.lua
+src\Widgets.lua
 src\MainFrame.lua
 src\GearView.lua
 src\QuestView.lua
