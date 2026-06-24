@@ -16,41 +16,52 @@ function MainFrame:Create()
   f.title:SetPoint("TOP", 0, -5)
   f.title:SetText(L.TITLE)
 
-  -- Tabs als echte WoW-Tabs; aktiver Tab wird via PanelTemplates hervorgehoben.
-  -- WICHTIG: PanelTemplates_TabResize skaliert den Tab auf seine Textbreite,
-  -- sonst überlappt langer Text (z. B. "Nach Ausrüstung") den nächsten Tab.
-  local gearTab = CreateFrame("Button", "QRBTabGear", f, "PanelTabButtonTemplate")
-  gearTab:SetID(1); gearTab:SetText(L.TAB_GEAR)
-  gearTab:SetPoint("TOPLEFT", 10, -30)
-  local questTab = CreateFrame("Button", "QRBTabQuest", f, "PanelTabButtonTemplate")
-  questTab:SetID(2); questTab:SetText(L.TAB_QUEST)
-  if PanelTemplates_TabResize then
-    PanelTemplates_TabResize(gearTab, 0)
-    PanelTemplates_TabResize(questTab, 0)
+  -- Eigene, klar erkennbare Tabs: aktiver Tab heller mit goldenem Text + goldenem
+  -- Boden-Akzent auf der Trennlinie, inaktiver Tab dunkler mit gedämpftem Text.
+  local TAB_W, TAB_H = 150, 26
+  local function makeTab(text, x)
+    local t = CreateFrame("Button", nil, f)
+    t:SetSize(TAB_W, TAB_H)
+    t:SetPoint("TOPLEFT", x, -28)
+    t.bg = t:CreateTexture(nil, "BACKGROUND")
+    t.bg:SetAllPoints()
+    t.border = t:CreateTexture(nil, "BORDER")
+    t.border:SetPoint("TOPLEFT", -1, 1); t.border:SetPoint("BOTTOMRIGHT", 1, -1)
+    t.border:SetColorTexture(0.45, 0.38, 0.22, 1)
+    t.accent = t:CreateTexture(nil, "ARTWORK")     -- goldener Boden-Akzent (nur aktiv)
+    t.accent:SetHeight(2)
+    t.accent:SetPoint("BOTTOMLEFT", 0, 0); t.accent:SetPoint("BOTTOMRIGHT", 0, 0)
+    t.accent:SetColorTexture(1, 0.82, 0)
+    t.text = t:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    t.text:SetPoint("CENTER", 0, 1)
+    t.text:SetText(text)
+    local hl = t:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.07)
+    return t
   end
-  -- -16: die Tab-Rand-Texturen überlappen sich gewollt (verbundene Tabs),
-  -- der Text bleibt getrennt.
-  questTab:SetPoint("LEFT", gearTab, "RIGHT", -16, 0)
-  f.numTabs = 2
-  f.Tabs = { gearTab, questTab }
 
-  -- Trennlinie ~12px unter den Tabs
+  local gearTab = makeTab(L.TAB_GEAR, 12)
+  local questTab = makeTab(L.TAB_QUEST, 12 + TAB_W + 4)
+
+  -- Trennlinie unter den Tabs; der aktive Tab-Akzent sitzt genau darauf.
   local divider = f:CreateTexture(nil, "ARTWORK")
-  divider:SetColorTexture(0.4, 0.34, 0.2, 0.8)
+  divider:SetColorTexture(0.4, 0.34, 0.2, 0.9)
   divider:SetHeight(1)
-  divider:SetPoint("TOPLEFT", 12, -60)
-  divider:SetPoint("TOPRIGHT", -12, -60)
+  divider:SetPoint("TOPLEFT", 12, -54)
+  divider:SetPoint("TOPRIGHT", -12, -54)
 
   f.gearView = QRB.GearView:Create(f)
   f.questView = QRB.QuestView:Create(f)
 
   local function setTabHighlight(id)
-    if PanelTemplates_SetTab then
-      PanelTemplates_SetTab(f, id)
-    else
-      -- Fallback: aktiver Tab deaktiviert (gedrückt), inaktiver aktiv
-      gearTab:SetEnabled(id ~= 1); questTab:SetEnabled(id ~= 2)
-    end
+    local active, inactive = gearTab, questTab
+    if id == 2 then active, inactive = questTab, gearTab end
+    active.bg:SetColorTexture(0.22, 0.17, 0.09, 1)
+    active.text:SetTextColor(1, 0.82, 0)
+    active.accent:Show()
+    inactive.bg:SetColorTexture(0.09, 0.08, 0.05, 1)
+    inactive.text:SetTextColor(0.62, 0.56, 0.43)
+    inactive.accent:Hide()
   end
 
   local function Select(which)
