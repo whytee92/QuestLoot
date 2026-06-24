@@ -127,3 +127,30 @@ function W.CreateDropdown(parent, width, onSelect)
   end)
   return dd
 end
+
+
+-- Favoriten-Stern für eine Listenzeile (lazy angelegt). onClick toggelt; tooltip
+-- erklärt die Bedeutung. W.SetStar(star, fav) setzt den Zustand (gold/ausgegraut).
+function W.EnsureStar(row, onClick, tooltip)
+  if not row.star then
+    local s = CreateFrame("Button", nil, row)
+    s:SetSize(16, 16); s:SetPoint("LEFT", 1, 0)
+    s.tex = s:CreateTexture(nil, "OVERLAY")
+    s.tex:SetAllPoints()
+    s.tex:SetTexture("Interface/Common/FavoritesIcon")
+    s:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:SetText(tooltip, 1, 1, 1); GameTooltip:Show()
+    end)
+    s:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    row.star = s
+  end
+  row.star:SetScript("OnClick", onClick)
+  row.star:Show()
+  return row.star
+end
+
+function W.SetStar(star, fav)
+  star.tex:SetDesaturated(not fav)
+  star.tex:SetAlpha(fav and 1 or 0.45)
+end

@@ -102,8 +102,14 @@ function GearView:Create(parent)
   end
   weaponDD:SetOptions(weaponOpts); weaponDD:SetValue(nil)
 
-  -- Zeile 3: Suche / Filter zurücksetzen
-  local searchLbl = rowLabel(L.LBL_SEARCH, slotLbl)
+  -- Zeile 3: Fraktion / Suche / Filter zurücksetzen
+  local facLbl = rowLabel(L.LBL_FACTION, slotLbl)
+  local facDD = QRB.Widgets.CreateDropdown(bar, 96, function(v) view.faction = v; view:Refresh() end)
+  facDD:SetPoint("LEFT", facLbl, "RIGHT", 6, 0)
+  facDD:SetOptions({ { value = "auto", text = L.FAC_AUTO }, { value = "A", text = L.FAC_ALLIANCE },
+    { value = "H", text = L.FAC_HORDE }, { value = "B", text = L.FAC_BOTH } })
+
+  local searchLbl = label(L.LBL_SEARCH, facDD, 12)
   local search = CreateFrame("EditBox", nil, bar, "InputBoxTemplate")
   search:SetSize(150, 20); search:SetAutoFocus(false)
   search:SetPoint("LEFT", searchLbl, "RIGHT", 8, 0)
@@ -134,27 +140,15 @@ function GearView:Create(parent)
       row.label:SetJustifyV("MIDDLE")
       row:SetScript("OnEnter", nil); row:SetScript("OnLeave", nil); row:SetScript("OnClick", nil)
     else
-      if not row.star then
-        local s = CreateFrame("Button", nil, row)
-        s:SetSize(14, 14); s:SetPoint("LEFT", 0, 0)
-        s.tx = s:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        s.tx:SetAllPoints(); s.tx:SetText("*")
-        row.star = s
-      end
-      row.star:Show()
-      local fav = QRB.Database:IsFavorite(entry.itemId)
-      row.star.tx:SetTextColor(fav and 1 or 0.4, fav and 0.82 or 0.4, fav and 0 or 0.4)
-      row.star:SetScript("OnClick", function() QRB.Database:ToggleFavorite(entry.itemId); view:Refresh() end)
+      QRB.Widgets.EnsureStar(row, function() QRB.Database:ToggleFavorite(entry.itemId); view:Refresh() end, L.FAV_TOOLTIP)
+      QRB.Widgets.SetStar(row.star, QRB.Database:IsFavorite(entry.itemId))
       row.icon:ClearAllPoints(); row.icon:SetPoint("LEFT", row.star, "RIGHT", 4, 0); row.icon:Show()
       row.icon:SetTexture(GetItemIcon(entry.itemId) or 134400)
       local c = QRB.QUALITY_COLOR[entry.quality] or { 1, 1, 1 }
       local hex = string.format("%02x%02x%02x", math.floor(c[1]*255+0.5), math.floor(c[2]*255+0.5), math.floor(c[3]*255+0.5))
       row.label:SetJustifyV("MIDDLE")
       row.label:SetText("|cff" .. hex .. entry.name .. "|r")
-      row:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetItemByID(entry.itemId); GameTooltip:Show()
-      end)
-      row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+      QRB.Tooltip:AttachItem(row, entry.itemId)   -- Hover-Tooltip + Shift-Vergleich
       row:SetScript("OnClick", function()
         view.list:SetSelected(entry.itemId); view._selected = entry.itemId
         view.detail:Render(entry.itemId, entry.sources)
@@ -182,8 +176,11 @@ function GearView:Create(parent)
   view.emptyMsg:SetPoint("TOP", 0, -20); view.emptyMsg:SetText(L.NO_RESULTS); view.emptyMsg:Hide()
 
   function view:Refresh()
+    local fac = self.faction
+    if fac == "auto" then fac = (UnitFactionGroup("player") == "Horde") and "H" or "A" end
+    if fac == "B" then fac = nil end          -- beide -> kein Fraktionsfilter
     local flat = flatten(QRB.Database:QueryGear(self.minLevel, self.maxLevel, self.classToken,
-      self.slot, self.qualityFilter or 0, self.armorType, self.weaponType), QRB.Database, self.search)
+      self.slot, self.qualityFilter or 0, self.armorType, self.weaponType, fac), QRB.Database, self.search)
     self.list:SetData(flat)
     self.count:SetText(string.format(L.COUNT_REWARDS, flat.count))
     self.emptyMsg:SetShown(flat.count == 0)
@@ -198,9 +195,11 @@ function GearView:Create(parent)
   function view:ResetFilters()
     local lvl = UnitLevel and UnitLevel("player") or 1
     self.minLevel = math.max(1, lvl - 2); self.maxLevel = lvl + 3
-    self.slot = nil; self.qualityFilter = 0; self.armorType = nil; self.weaponType = nil; self.search = ""
+    self.slot = nil; self.qualityFilter = 0; self.armorType = nil; self.weaponType = nil
+    self.faction = "auto"; self.search = ""
     local _, own = UnitClass("player"); self.classToken = own or "WARRIOR"
-    slotDD:SetValue(nil); qualDD:SetValue(0); armorDD:SetValue(nil); weaponDD:SetValue(nil); classDD:SetValue(self.classToken)
+    slotDD:SetValue(nil); qualDD:SetValue(0); armorDD:SetValue(nil); weaponDD:SetValue(nil)
+    facDD:SetValue("auto"); classDD:SetValue(self.classToken)
     fromBox:SetText(tostring(self.minLevel)); toBox:SetText(tostring(self.maxLevel)); search:SetText("")
     self:Refresh()
   end
@@ -208,8 +207,9 @@ function GearView:Create(parent)
   -- Defaults: Auto-Range + eigene Klasse
   local lvl = UnitLevel and UnitLevel("player") or 1
   view.minLevel = math.max(1, lvl - 2); view.maxLevel = lvl + 3
-  view.qualityFilter = 0; view.armorType = nil; view.weaponType = nil
+  view.qualityFilter = 0; view.armorType = nil; view.weaponType = nil; view.faction = "auto"
   local _, own = UnitClass("player"); view.classToken = own or "WARRIOR"
-  classDD:SetValue(view.classToken); fromBox:SetText(tostring(view.minLevel)); toBox:SetText(tostring(view.maxLevel))
+  classDD:SetValue(view.classToken); facDD:SetValue("auto")
+  fromBox:SetText(tostring(view.minLevel)); toBox:SetText(tostring(view.maxLevel))
   return view
 end

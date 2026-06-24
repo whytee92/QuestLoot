@@ -155,8 +155,8 @@ function QuestView:Create(parent)
     else
       row.icon:Hide()
       if row.qvHeaderBg then row.qvHeaderBg:Hide() end
-      -- Quest eingerückt + weiß: klar als Eintrag unter der Überschrift erkennbar.
-      row.label:SetText("   |cffffffff" .. entry.name .. "|r  |cff909090(" .. entry.level .. ")|r")
+      -- Quest eingerückt + weiß; Level klar beschriftet ("Stufe 8").
+      row.label:SetText("   |cffffffff" .. entry.name .. "|r  |cff909090(" .. L.LVL_SHORT .. " " .. entry.level .. ")|r")
       row:SetScript("OnClick", function()
         view.list:SetSelected(entry.key); view._selected = entry; showDetail(entry)
       end)

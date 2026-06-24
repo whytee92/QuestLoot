@@ -24,3 +24,33 @@ function Tooltip:Attach(row, itemId, sourceText)
     end
   end)
 end
+
+-- Item-Tooltip beim Hovern; Shift hält -> Vergleich mit angelegtem Gear.
+-- Setzt KEIN OnClick (die View nutzt OnClick für die Auswahl).
+local function itemTipUpdate(self)
+  local shift = IsShiftKeyDown()
+  if self._tipShift ~= shift then
+    self._tipShift = shift
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetItemByID(self._tipItem)
+    if not shift then
+      GameTooltip:AddLine((QRB.L and QRB.L.COMPARE_HINT) or "Shift = compare", 0.5, 0.5, 0.5)
+    end
+    GameTooltip:Show()
+    if shift and GameTooltip_ShowCompareItem then
+      GameTooltip_ShowCompareItem(GameTooltip)
+    end
+  end
+end
+
+function Tooltip:AttachItem(row, itemId)
+  row._tipItem = itemId
+  row:SetScript("OnEnter", function(self)
+    self._tipShift = nil
+    self:SetScript("OnUpdate", itemTipUpdate)
+  end)
+  row:SetScript("OnLeave", function(self)
+    self:SetScript("OnUpdate", nil)
+    GameTooltip:Hide()
+  end)
+end

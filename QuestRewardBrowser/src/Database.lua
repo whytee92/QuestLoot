@@ -101,13 +101,15 @@ function DB:QueryQuests(minLevel, maxLevel, faction, zoneId)
 end
 
 -- Item ist in Range, wenn EINE Quell-Quest ihren Anzeige-Level in [min,max] hat.
-function DB:_itemInRange(itemId, minLevel, maxLevel)
+-- faction (optional): nur Quell-Quests dieser Fraktion zählen ("A"/"H"/"B"); nil = alle.
+function DB:_itemInRange(itemId, minLevel, maxLevel, faction)
   local inRange = {}
   for _, questId in ipairs(self:GetSources(itemId)) do
     local q = self.quests[questId]
     if q then
       local level = q[2] > 0 and q[2] or q[1]
-      if level >= minLevel and level <= maxLevel then
+      if level >= minLevel and level <= maxLevel
+          and (faction == nil or factionMatches(faction, q[4])) then
         table.insert(inRange, questId)
       end
     end
@@ -128,7 +130,8 @@ end
 -- qualityFilter: 0 = alle Qualitäten, sonst EXAKT diese Qualität.
 -- armorFilter:  nil = alle, sonst EXAKT dieser Rüstungstyp (it[6]).
 -- weaponFilter: nil = alle, sonst EXAKT dieser Waffentyp (it[7]).
-function DB:QueryGear(minLevel, maxLevel, classToken, slotFilter, qualityFilter, armorFilter, weaponFilter)
+-- factionFilter: nil = alle, sonst nur Items mit Quell-Quest dieser Fraktion ("A"/"H").
+function DB:QueryGear(minLevel, maxLevel, classToken, slotFilter, qualityFilter, armorFilter, weaponFilter, factionFilter)
   qualityFilter = qualityFilter or 0
   local bySlot = {}
   for itemId, it in pairs(self.items) do
@@ -138,7 +141,7 @@ function DB:QueryGear(minLevel, maxLevel, classToken, slotFilter, qualityFilter,
         and (armorFilter == nil or it[6] == armorFilter)
         and (weaponFilter == nil or it[7] == weaponFilter)
         and QRB.canUse({ classMask = it[5], armorType = it[6] }, classToken) then
-      local sources = self:_itemInRange(itemId, minLevel, maxLevel)
+      local sources = self:_itemInRange(itemId, minLevel, maxLevel, factionFilter)
       if #sources > 0 then
         local bucket = bySlot[slot]
         if not bucket then bucket = {}; bySlot[slot] = bucket end

@@ -19,6 +19,8 @@ local EN = {
   TAB_FAVORITES = "Favorites", GEAR_HINT = "Select an item on the left to see its sources.",
   FAV_HINT = "No favorites yet — mark items with the star in the gear tab.",
   DETAIL_QUESTGIVER = "Quest giver:", DETAIL_PREREQ = "Prerequisites:", COPY_HINT = "Ctrl+C to copy",
+  LVL_SHORT = "Lvl", FAV_TOOLTIP = "Favorite (click to toggle)",
+  COPY_TOOLTIP = "Click: copy Wowhead link", COMPARE_HINT = "Hold Shift to compare",
 }
 local DE = {
   TITLE = "Quest-Belohnungen",
@@ -38,6 +40,8 @@ local DE = {
   TAB_FAVORITES = "Favoriten", GEAR_HINT = "Wähle links ein Item aus, um die Quellen zu sehen.",
   FAV_HINT = "Noch keine Favoriten — markiere Items im Gear-Tab mit dem Stern.",
   DETAIL_QUESTGIVER = "Questgeber:", DETAIL_PREREQ = "Vorquests:", COPY_HINT = "Strg+C zum Kopieren",
+  LVL_SHORT = "Stufe", FAV_TOOLTIP = "Favorit (Klick zum Umschalten)",
+  COPY_TOOLTIP = "Klick: Wowhead-Link kopieren", COMPARE_HINT = "Shift halten zum Vergleichen",
 }
 
 local SLOT_EN = {

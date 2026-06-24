@@ -5,12 +5,22 @@ QRB.DetailPanel = DetailPanel
 
 local MAX_BLOCKS = 4
 
-local function fontButton(parent)
+-- Klickbarer Text mit Hover-Highlight + optionalem Tooltip-Hinweis (zeigt an,
+-- dass man klicken kann). So macht man "klickbar" in WoW-Addons üblich.
+local function fontButton(parent, hint)
   local b = CreateFrame("Button", nil, parent)
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   b.text:SetPoint("LEFT"); b.text:SetJustifyH("LEFT")
-  b:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1) end)
-  b:SetScript("OnLeave", function(self) if self._c then self.text:SetTextColor(unpack(self._c)) end end)
+  b:SetScript("OnEnter", function(self)
+    self.text:SetTextColor(1, 1, 1)
+    if hint then
+      GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(hint, 1, 1, 1); GameTooltip:Show()
+    end
+  end)
+  b:SetScript("OnLeave", function(self)
+    if self._c then self.text:SetTextColor(unpack(self._c)) end
+    GameTooltip:Hide()
+  end)
   return b
 end
 
@@ -19,8 +29,10 @@ end
 -- eingebauten Frame-Methoden; das Befüllen läuft über :Render.
 function DetailPanel:Create(parent)
   local p = CreateFrame("Frame", nil, parent)
+  p.icon = p:CreateTexture(nil, "ARTWORK")
+  p.icon:SetSize(24, 24); p.icon:SetPoint("TOPLEFT", 6, -6); p.icon:Hide()
   p.title = p:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  p.title:SetPoint("TOPLEFT", 6, -6); p.title:SetPoint("RIGHT", -6, 0)
+  p.title:SetPoint("TOPLEFT", p.icon, "TOPRIGHT", 6, -3); p.title:SetPoint("RIGHT", -6, 0)
   p.title:SetJustifyH("LEFT"); p.title:SetTextColor(1, 0.82, 0)
   p.hint = p:CreateFontString(nil, "OVERLAY", "GameFontDisable")
   p.hint:SetPoint("TOPLEFT", 10, -40); p.hint:SetPoint("RIGHT", -10, 0); p.hint:SetJustifyH("LEFT")
@@ -32,10 +44,10 @@ function DetailPanel:Create(parent)
     if i == 1 then blk:SetPoint("TOPLEFT", p.title, "BOTTOMLEFT", 0, -12)
     else blk:SetPoint("TOPLEFT", p.blocks[i - 1], "BOTTOMLEFT", 0, -8) end
     blk:SetPoint("RIGHT", p, "RIGHT", -6, 0)
-    blk.quest = fontButton(blk); blk.quest:SetPoint("TOPLEFT", 0, 0); blk.quest:SetSize(350, 16)
+    blk.quest = fontButton(blk, QRB.L.COPY_TOOLTIP); blk.quest:SetPoint("TOPLEFT", 0, 0); blk.quest:SetSize(350, 16)
     blk.zone = blk:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     blk.zone:SetPoint("TOPLEFT", 0, -18); blk.zone:SetJustifyH("LEFT")
-    blk.giver = fontButton(blk); blk.giver:SetPoint("TOPLEFT", 0, -34); blk.giver:SetSize(350, 16)
+    blk.giver = fontButton(blk, QRB.L.COPY_TOOLTIP); blk.giver:SetPoint("TOPLEFT", 0, -34); blk.giver:SetSize(350, 16)
     blk.prereq = blk:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     blk.prereq:SetPoint("TOPLEFT", 0, -52); blk.prereq:SetPoint("RIGHT", 0, 0); blk.prereq:SetJustifyH("LEFT")
     blk:Hide()
@@ -47,7 +59,7 @@ function DetailPanel:Create(parent)
     local db = QRB.Database
     local L = QRB.L
     if not itemId then
-      self.title:SetText(""); self.hint:SetText(L.GEAR_HINT); self.hint:Show()
+      self.title:SetText(""); self.icon:Hide(); self.hint:SetText(L.GEAR_HINT); self.hint:Show()
       for _, b in ipairs(self.blocks) do b:Hide() end
       return
     end
@@ -55,6 +67,7 @@ function DetailPanel:Create(parent)
     local it = db.items[itemId]
     local c = it and QRB.QUALITY_COLOR[it[1]] or { 1, 1, 1 }
     local hex = string.format("%02x%02x%02x", math.floor(c[1]*255+0.5), math.floor(c[2]*255+0.5), math.floor(c[3]*255+0.5))
+    self.icon:SetTexture(GetItemIcon(itemId) or 134400); self.icon:Show()
     self.title:SetText("|cff" .. hex .. db:ItemName(itemId) .. "|r")
     quests = quests or {}
     for i, blk in ipairs(self.blocks) do

@@ -170,3 +170,11 @@ H.test("favorites toggle and query", function()
   QRB.Database:ToggleFavorite(4977)
   H.eq(QRB.Database:IsFavorite(4977), false)
 end)
+
+H.test("query gear faction filter", function()
+  local QRB = load_db()
+  -- Quest 13 (A) gibt 4977; Quest 15 (H) gibt 1234+6000
+  H.eq(gearCount(QRB.Database:QueryGear(20, 25, "WARRIOR", nil, 0, nil, nil, "A")), 1)
+  H.eq(gearCount(QRB.Database:QueryGear(20, 25, "WARRIOR", nil, 0, nil, nil, "H")), 2)
+  H.eq(gearCount(QRB.Database:QueryGear(20, 25, "WARRIOR", nil, 0, nil, nil, nil)), 3)
+end)

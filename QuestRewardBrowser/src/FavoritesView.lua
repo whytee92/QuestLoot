@@ -21,23 +21,15 @@ function FavoritesView:Create(parent)
   view.empty:SetText(L.FAV_HINT)
 
   local function rowBuilder(row, entry)
-    if not row.star then
-      local s = CreateFrame("Button", nil, row); s:SetSize(14, 14); s:SetPoint("LEFT", 0, 0)
-      s.tx = s:CreateFontString(nil, "OVERLAY", "GameFontNormal"); s.tx:SetAllPoints(); s.tx:SetText("*")
-      row.star = s
-    end
-    row.star:Show(); row.star.tx:SetTextColor(1, 0.82, 0)
-    row.star:SetScript("OnClick", function() QRB.Database:ToggleFavorite(entry.itemId); view:Refresh() end)
+    QRB.Widgets.EnsureStar(row, function() QRB.Database:ToggleFavorite(entry.itemId); view:Refresh() end, L.FAV_TOOLTIP)
+    QRB.Widgets.SetStar(row.star, true)   -- im Favoriten-Tab ist alles ein Favorit
     row.icon:ClearAllPoints(); row.icon:SetPoint("LEFT", row.star, "RIGHT", 4, 0); row.icon:Show()
     row.icon:SetTexture(GetItemIcon(entry.itemId) or 134400)
     local it = QRB.Database.items[entry.itemId]
     local c = it and QRB.QUALITY_COLOR[it[1]] or { 1, 1, 1 }
     local hex = string.format("%02x%02x%02x", math.floor(c[1]*255+0.5), math.floor(c[2]*255+0.5), math.floor(c[3]*255+0.5))
     row.label:SetText("|cff" .. hex .. QRB.Database:ItemName(entry.itemId) .. "|r")
-    row:SetScript("OnEnter", function(self)
-      GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetItemByID(entry.itemId); GameTooltip:Show()
-    end)
-    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    QRB.Tooltip:AttachItem(row, entry.itemId)
     row:SetScript("OnClick", function()
       view.list:SetSelected(entry.itemId); view._selected = entry.itemId
       view.detail:Render(entry.itemId, QRB.Database:GetSources(entry.itemId))
