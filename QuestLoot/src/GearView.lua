@@ -139,6 +139,7 @@ function GearView:Create(parent)
       row.label:SetText("|cffffd100" .. entry.text .. "|r")
       row.label:SetJustifyV("MIDDLE")
       row:SetScript("OnEnter", nil); row:SetScript("OnLeave", nil); row:SetScript("OnClick", nil)
+      row:SetScript("OnUpdate", nil)
     else
       QRB.Widgets.EnsureStar(row, function() QRB.Database:ToggleFavorite(entry.itemId); view:Refresh() end, L.FAV_TOOLTIP)
       QRB.Widgets.SetStar(row.star, QRB.Database:IsFavorite(entry.itemId))

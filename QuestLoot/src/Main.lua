@@ -15,6 +15,6 @@ loader:SetScript("OnEvent", OnLogin)
 
 SLASH_QUESTLOOT1 = "/qb"
 SLASH_QUESTLOOT2 = "/quests"
-SlashCmdList["QUESTREWARDBROWSER"] = function()
+SlashCmdList["QUESTLOOT"] = function()
   QRB.MainFrame:Toggle()
 end
