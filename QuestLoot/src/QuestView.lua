@@ -4,18 +4,22 @@ local QuestView = {}
 QRB.QuestView = QuestView
 
 -- Flache, gruppierte Questliste (nach Suche gefiltert). flat.count = Anzahl Quests.
-local function flatten(groups, db, search)
+local function flatten(groups, db, search, hideCompleted)
   local flat, count = {}, 0
   for _, grp in ipairs(groups) do
     local quests = {}
     for _, q in ipairs(grp.quests) do
-      if QRB.TextMatch(q.name, search) then quests[#quests + 1] = q end
+      if QRB.TextMatch(q.name, search) then
+        local done = db:IsQuestCompleted(q.questId)
+        if not (hideCompleted and done) then quests[#quests + 1] = { q = q, done = done } end
+      end
     end
     if #quests > 0 then
       flat[#flat + 1] = { kind = "header", text = grp.name }
-      for _, q in ipairs(quests) do
+      for _, e in ipairs(quests) do
+        local q = e.q
         flat[#flat + 1] = { kind = "quest", key = q.questId, name = q.name, level = q.level,
-          rewardItems = q.rewardItems, zoneName = grp.name }
+          rewardItems = q.rewardItems, zoneName = grp.name, done = e.done }
         count = count + 1
       end
     end
@@ -72,6 +76,13 @@ function QuestView:Create(parent)
   reset:SetSize(130, 20); reset:SetText(L.RESET); reset:SetPoint("LEFT", search, "RIGHT", 12, 0)
   reset:SetScript("OnClick", function() view:ResetFilters() end)
 
+  local doneCB = QRB.Widgets.CreateCheckbox(bar, L.HIDE_COMPLETED, function(checked)
+    view.hideCompleted = checked
+    if QuestLootDB then QuestLootDB.hideCompleted = checked end
+    view:Refresh()
+  end)
+  doneCB:SetPoint("LEFT", reset, "RIGHT", 16, 0)
+
   -- Trennlinie zwischen Filterbereich und Ergebnisbereich
   local fdiv = view:CreateTexture(nil, "ARTWORK")
   fdiv:SetColorTexture(0.3, 0.26, 0.16, 0.7); fdiv:SetHeight(1)
@@ -118,7 +129,8 @@ function QuestView:Create(parent)
       detail.hint:Show(); return
     end
     detail.hint:Hide()
-    detail.title:SetText(entry.name)
+    local doneMark = QRB.Database:IsQuestCompleted(entry.key) and (QRB.CHECK .. " ") or ""
+    detail.title:SetText(doneMark .. entry.name)
     local fac = view._lastFac
     local facText = (fac == "H" and L.FAC_HORDE) or (fac == "A" and L.FAC_ALLIANCE) or L.FAC_BOTH
     detail.info:SetText(L.DETAIL_LEVEL .. ": " .. entry.level .. "   " .. L.DETAIL_FACTION .. ": " .. facText
@@ -156,7 +168,10 @@ function QuestView:Create(parent)
       row.icon:Hide()
       if row.qvHeaderBg then row.qvHeaderBg:Hide() end
       -- Quest eingerückt + weiß; Level klar beschriftet ("Stufe 8").
-      row.label:SetText("   |cffffffff" .. entry.name .. "|r  |cff909090(" .. L.LVL_SHORT .. " " .. entry.level .. ")|r")
+      -- Abgeschlossen -> grün ✓ + ausgegrauter Name (statt Einrückung).
+      local pre = entry.done and (QRB.CHECK .. " ") or "   "
+      local nameCol = entry.done and "|cff808080" or "|cffffffff"
+      row.label:SetText(pre .. nameCol .. entry.name .. "|r  |cff909090(" .. L.LVL_SHORT .. " " .. entry.level .. ")|r")
       row:SetScript("OnClick", function()
         view.list:SetSelected(entry.key); view._selected = entry; showDetail(entry)
       end)
@@ -179,7 +194,7 @@ function QuestView:Create(parent)
     if self.zoneId ~= nil then
       local f = {}; for _, g in ipairs(groups) do if g.zoneId == self.zoneId then f[#f + 1] = g end end; groups = f
     end
-    local flat = flatten(groups, QRB.Database, self.search)
+    local flat = flatten(groups, QRB.Database, self.search, self.hideCompleted)
     self.list:SetData(flat)
     self.count:SetText(string.format(L.COUNT_QUESTS, flat.count))
     -- Auswahl zurücksetzen, wenn die gewählte Quest nicht mehr sichtbar ist
@@ -210,5 +225,11 @@ function QuestView:Create(parent)
   local lvl = UnitLevel and UnitLevel("player") or 1
   view.minLevel = math.max(1, lvl - 2); view.maxLevel = lvl + 3; view.faction = "auto"
   facDD:SetValue("auto"); fromBox:SetText(tostring(view.minLevel)); toBox:SetText(tostring(view.maxLevel))
+  view.hideCompleted = (QuestLootDB and QuestLootDB.hideCompleted) or false
+  doneCB:SetChecked(view.hideCompleted)
+
+  -- Live-Aktualisierung beim Abgeben einer Quest (nur sichtbarer Tab).
+  view:RegisterEvent("QUEST_TURNED_IN")
+  view:SetScript("OnEvent", function(self) if self:IsShown() then self:Refresh() end end)
   return view
 end

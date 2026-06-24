@@ -1,6 +1,10 @@
 QuestLoot = QuestLoot or {}
 local QRB = QuestLoot
 
+-- Grünes Häkchen als eingebettete Textur (Ready-Check). Das Unicode-Zeichen ✓
+-- fehlt in der Standard-Client-Schrift und würde als leeres Kästchen erscheinen.
+QRB.CHECK = "|TInterface/RaidFrame/ReadyCheck-Ready:0|t"
+
 -- Arithmetisches bitweises UND (kompatibel 5.1/5.4/WoW, keine bit-Lib nötig)
 function QRB.band(a, b)
   local result, bitval = 0, 1

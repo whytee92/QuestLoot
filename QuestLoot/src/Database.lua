@@ -36,6 +36,22 @@ function DB:GetSources(itemId)
   return self.itemToQuests[itemId] or {}
 end
 
+-- Abgeschlossen-Status einer Quest (live Spielerstand). Ohne API (Test) -> false.
+function DB:IsQuestCompleted(questId)
+  local fn = (C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted) or IsQuestFlaggedCompleted
+  if fn then return fn(questId) and true or false end
+  return false
+end
+
+-- true, wenn ALLE übergebenen Quest-IDs abgeschlossen sind (leere Liste -> false).
+function DB:AllQuestsCompleted(questIds)
+  if not questIds or #questIds == 0 then return false end
+  for _, qid in ipairs(questIds) do
+    if not self:IsQuestCompleted(qid) then return false end
+  end
+  return true
+end
+
 function DB:ItemName(itemId)
   return self.itemNames[itemId] or ("Item " .. itemId)
 end

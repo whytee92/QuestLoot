@@ -24,6 +24,22 @@ function W.CreateLevelBox(parent, width)
   return box
 end
 
+-- Kontrollkästchen mit Beschriftung rechts. onToggle(checked:boolean) bei Klick.
+-- Explizite Standard-Texturen (gelber Haken) statt Template -> sieht im Classic-
+-- Era-Client korrekt aus.
+function W.CreateCheckbox(parent, text, onToggle)
+  local cb = CreateFrame("CheckButton", nil, parent)
+  cb:SetSize(20, 20)
+  cb:SetNormalTexture("Interface/Buttons/UI-CheckBox-Up")
+  cb:SetPushedTexture("Interface/Buttons/UI-CheckBox-Down")
+  cb:SetHighlightTexture("Interface/Buttons/UI-CheckBox-Highlight", "ADD")
+  cb:SetCheckedTexture("Interface/Buttons/UI-CheckBox-Check")
+  cb.label = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  cb.label:SetPoint("LEFT", cb, "RIGHT", 2, 0); cb.label:SetText(text)
+  cb:SetScript("OnClick", function(self) onToggle(self:GetChecked() and true or false) end)
+  return cb
+end
+
 -- Klick-Dropdown ohne UIDropDownMenu. options: Liste von { value=, text= }.
 -- onSelect(value) wird bei Auswahl gerufen.
 function W.CreateDropdown(parent, width, onSelect)

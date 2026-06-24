@@ -178,3 +178,17 @@ H.test("query gear faction filter", function()
   H.eq(gearCount(QRB.Database:QueryGear(20, 25, "WARRIOR", nil, 0, nil, nil, "H")), 2)
   H.eq(gearCount(QRB.Database:QueryGear(20, 25, "WARRIOR", nil, 0, nil, nil, nil)), 3)
 end)
+
+H.test("quest completion via API and all-completed aggregate", function()
+  local QRB = load_db()
+  local completed = { [13] = true }
+  _G.C_QuestLog = { IsQuestFlaggedCompleted = function(id) return completed[id] == true end }
+  H.eq(QRB.Database:IsQuestCompleted(13), true)
+  H.eq(QRB.Database:IsQuestCompleted(15), false)
+  H.eq(QRB.Database:AllQuestsCompleted({ 13 }), true)
+  H.eq(QRB.Database:AllQuestsCompleted({ 13, 15 }), false)
+  H.eq(QRB.Database:AllQuestsCompleted({}), false)   -- leere Quelle: nicht "fertig"
+  _G.C_QuestLog = nil
+  -- ohne API (Testumgebung) -> immer false
+  H.eq(QRB.Database:IsQuestCompleted(13), false)
+end)

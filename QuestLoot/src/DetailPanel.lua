@@ -73,7 +73,11 @@ function DetailPanel:Create(parent)
     for i, blk in ipairs(self.blocks) do
       local qid = quests[i]
       if qid then
-        blk.quest.text:SetText("|cffffd100" .. L.SRC_QUEST .. "|r " .. db:QuestName(qid))
+        -- Abgeschlossene Quell-Quest: grünes ✓ + ausgegrauter Quest-Name.
+        local done = db:IsQuestCompleted(qid)
+        local mark = done and (QRB.CHECK .. " ") or ""
+        local nameCol = done and "|cff808080" or "|cffffffff"
+        blk.quest.text:SetText(mark .. "|cffffd100" .. L.SRC_QUEST .. "|r " .. nameCol .. db:QuestName(qid) .. "|r")
         blk.quest._c = { 1, 0.82, 0 }
         blk.quest:SetScript("OnClick", function() QRB.ShowCopyDialog(QRB.WowheadURL("quest", qid)) end)
         local zone = db.quests[qid] and db.quests[qid][3] or 0

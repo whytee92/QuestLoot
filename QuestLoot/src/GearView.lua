@@ -5,15 +5,19 @@ QRB.GearView = GearView
 
 -- Baut die flache Zeilenliste: pro Slot eine Überschrift, darunter die (nach Suche
 -- gefilterten) Item-Zeilen. Liefert zusätzlich flat.count = Anzahl Item-Zeilen.
-local function flatten(result, db, search)
+local function flatten(result, db, search, hideCompleted)
   local flat, count = {}, 0
   for _, grp in ipairs(result.groups) do
     local items = {}
     for _, item in ipairs(grp.items) do
       if QRB.TextMatch(item.name, search) then
-        -- einzeilig; Quelle/Details stehen jetzt im rechten Panel.
-        items[#items + 1] = { kind = "item", key = item.itemId, itemId = item.itemId,
-          quality = item.quality, name = item.name, sources = item.sources }
+        -- "done": alle (im Level-Bereich liegenden) Quell-Quests abgeschlossen.
+        local done = db:AllQuestsCompleted(item.sources)
+        if not (hideCompleted and done) then
+          -- einzeilig; Quelle/Details stehen jetzt im rechten Panel.
+          items[#items + 1] = { kind = "item", key = item.itemId, itemId = item.itemId,
+            quality = item.quality, name = item.name, sources = item.sources, done = done }
+        end
       end
     end
     if #items > 0 then
@@ -75,6 +79,14 @@ function GearView:Create(parent)
     qualOpts[#qualOpts + 1] = { value = q, text = "|cff" .. hex .. QRB.QualityName(q) .. "|r" }
   end
   qualDD:SetOptions(qualOpts); qualDD:SetValue(0)
+
+  -- "Erledigte ausblenden" (rechts in Zeile 1). Zustand bleibt account-weit erhalten.
+  local doneCB = QRB.Widgets.CreateCheckbox(bar, L.HIDE_COMPLETED, function(checked)
+    view.hideCompleted = checked
+    if QuestLootDB then QuestLootDB.hideCompleted = checked end
+    view:Refresh()
+  end)
+  doneCB:SetPoint("LEFT", qualDD, "RIGHT", 16, 0)
 
   -- Zeile 2: Slot / Rüstung / Waffe
   local slotLbl = rowLabel(L.LBL_SLOT, lvlLbl)
@@ -145,10 +157,16 @@ function GearView:Create(parent)
       QRB.Widgets.SetStar(row.star, QRB.Database:IsFavorite(entry.itemId))
       row.icon:ClearAllPoints(); row.icon:SetPoint("LEFT", row.star, "RIGHT", 4, 0); row.icon:Show()
       row.icon:SetTexture(GetItemIcon(entry.itemId) or 134400)
+      row.icon:SetDesaturated(entry.done and true or false)
       local c = QRB.QUALITY_COLOR[entry.quality] or { 1, 1, 1 }
       local hex = string.format("%02x%02x%02x", math.floor(c[1]*255+0.5), math.floor(c[2]*255+0.5), math.floor(c[3]*255+0.5))
       row.label:SetJustifyV("MIDDLE")
-      row.label:SetText("|cff" .. hex .. entry.name .. "|r")
+      -- Abgeschlossen (alle Quellen erledigt) -> grün ✓ + ausgegrauter Name.
+      if entry.done then
+        row.label:SetText(QRB.CHECK .. " |cff808080" .. entry.name .. "|r")
+      else
+        row.label:SetText("|cff" .. hex .. entry.name .. "|r")
+      end
       QRB.Tooltip:AttachItem(row, entry.itemId)   -- Hover-Tooltip + Shift-Vergleich
       row:SetScript("OnClick", function()
         view.list:SetSelected(entry.itemId); view._selected = entry.itemId
@@ -181,7 +199,8 @@ function GearView:Create(parent)
     if fac == "auto" then fac = (UnitFactionGroup("player") == "Horde") and "H" or "A" end
     if fac == "B" then fac = nil end          -- beide -> kein Fraktionsfilter
     local flat = flatten(QRB.Database:QueryGear(self.minLevel, self.maxLevel, self.classToken,
-      self.slot, self.qualityFilter or 0, self.armorType, self.weaponType, fac), QRB.Database, self.search)
+      self.slot, self.qualityFilter or 0, self.armorType, self.weaponType, fac),
+      QRB.Database, self.search, self.hideCompleted)
     self.list:SetData(flat)
     self.count:SetText(string.format(L.COUNT_REWARDS, flat.count))
     self.emptyMsg:SetShown(flat.count == 0)
@@ -212,5 +231,11 @@ function GearView:Create(parent)
   local _, own = UnitClass("player"); view.classToken = own or "WARRIOR"
   classDD:SetValue(view.classToken); facDD:SetValue("auto")
   fromBox:SetText(tostring(view.minLevel)); toBox:SetText(tostring(view.maxLevel))
+  view.hideCompleted = (QuestLootDB and QuestLootDB.hideCompleted) or false
+  doneCB:SetChecked(view.hideCompleted)
+
+  -- Live-Aktualisierung, wenn der Spieler eine Quest abgibt (nur sichtbarer Tab).
+  view:RegisterEvent("QUEST_TURNED_IN")
+  view:SetScript("OnEvent", function(self) if self:IsShown() then self:Refresh() end end)
   return view
 end

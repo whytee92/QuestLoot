@@ -21,7 +21,7 @@ local EN = {
   DETAIL_QUESTGIVER = "Quest giver:", DETAIL_PREREQ = "Prerequisites:", COPY_HINT = "Ctrl+C to copy",
   LVL_SHORT = "Lvl", FAV_TOOLTIP = "Favorite (click to toggle)",
   COPY_TOOLTIP = "Click: copy Wowhead link", COMPARE_HINT = "Hold Shift to compare",
-  TIP_REQ_LEVEL = "Requires Level %d",
+  TIP_REQ_LEVEL = "Requires Level %d", HIDE_COMPLETED = "Hide completed",
 }
 local DE = {
   TITLE = "QuestLoot",
@@ -43,7 +43,7 @@ local DE = {
   DETAIL_QUESTGIVER = "Questgeber:", DETAIL_PREREQ = "Vorquests:", COPY_HINT = "Strg+C zum Kopieren",
   LVL_SHORT = "Stufe", FAV_TOOLTIP = "Favorit (Klick zum Umschalten)",
   COPY_TOOLTIP = "Klick: Wowhead-Link kopieren", COMPARE_HINT = "Shift halten zum Vergleichen",
-  TIP_REQ_LEVEL = "Benötigt Stufe %d",
+  TIP_REQ_LEVEL = "Benötigt Stufe %d", HIDE_COMPLETED = "Erledigte ausblenden",
 }
 
 local SLOT_EN = {
