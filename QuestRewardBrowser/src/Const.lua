@@ -26,14 +26,8 @@ QRB.SLOT_ORDER = {
   "weapon1h", "weapon2h", "offhand", "ranged", "thrown", "relic",
 }
 
--- Lesbare Slot-Namen (enUS-Default; deDE optional später)
-QRB.SLOT_LABEL = {
-  head = "Head", neck = "Neck", shoulder = "Shoulder", back = "Back",
-  chest = "Chest", wrist = "Wrist", hands = "Hands", waist = "Waist",
-  legs = "Legs", feet = "Feet", finger = "Finger", trinket = "Trinket",
-  weapon1h = "One-Hand", weapon2h = "Two-Hand", offhand = "Off Hand",
-  ranged = "Ranged", thrown = "Thrown", relic = "Relic",
-}
+-- Lesbare Slot-Namen (QRB.SLOT_LABEL) sowie Klassennamen kommen lokalisiert
+-- aus Locale.lua (geladen direkt nach Const).
 
 -- Item-Qualitätsfarben (r,g,b 0..1) wie im Spiel
 QRB.QUALITY_COLOR = {

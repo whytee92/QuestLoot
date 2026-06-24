@@ -1,0 +1,33 @@
+local H = _G.__H
+local base = (arg[0]):match("(.*[/\\])")
+
+local function load(locale)
+  QuestRewardBrowser = {}
+  _G.GetLocale = function() return locale or "enUS" end
+  dofile(base .. "../src/Const.lua")
+  dofile(base .. "../src/Locale.lua")
+  return QuestRewardBrowser
+end
+
+H.test("locale picks german strings on deDE", function()
+  local QRB = load("deDE")
+  H.eq(QRB.L.TAB_GEAR, "Nach Ausrüstung")
+  H.eq(QRB.SLOT_LABEL["feet"], "Füße")
+  H.eq(QRB.CLASS_NAME["WARLOCK"], "Hexenmeister")
+end)
+
+H.test("locale falls back to english", function()
+  local QRB = load("frFR")
+  H.eq(QRB.L.TAB_GEAR, "By Gear")
+  H.eq(QRB.SLOT_LABEL["feet"], "Feet")
+  H.eq(QRB.CLASS_NAME["WARLOCK"], "Warlock")
+end)
+
+H.test("text match is case-insensitive substring, nil-safe", function()
+  local QRB = load("enUS")
+  H.eq(QRB.TextMatch("Worn Mail Boots", "mail"), true)
+  H.eq(QRB.TextMatch("Worn Mail Boots", "XYZ"), false)
+  H.eq(QRB.TextMatch("Boots", ""), true)
+  H.eq(QRB.TextMatch("Boots", nil), true)
+  H.eq(QRB.TextMatch(nil, "x"), false)
+end)

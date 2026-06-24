@@ -15,6 +15,7 @@ data\zones_enUS.lua
 data\zones_deDE.lua
 
 src\Const.lua
+src\Locale.lua
 src\Class.lua
 src\Database.lua
 src\ResultList.lua

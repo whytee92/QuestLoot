@@ -5,6 +5,7 @@ local function load_db(locale)
   QuestRewardBrowser = {}
   _G.GetLocale = function() return locale or "enUS" end
   dofile(base .. "../src/Const.lua")
+  dofile(base .. "../src/Locale.lua")
   dofile(base .. "../src/Class.lua")
   dofile(base .. "fixtures.lua")
   dofile(base .. "../src/Database.lua")
