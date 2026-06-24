@@ -90,6 +90,14 @@ local function gearCount(res)
   return count
 end
 
+H.test("query gear weapon type filter", function()
+  local QRB = load_db()
+  -- nur Schwert -> 1234 (it[7]="sword")
+  H.eq(gearCount(QRB.Database:QueryGear(20, 25, "WARRIOR", nil, 0, nil, "sword")), 1)
+  -- nur Axt -> keins
+  H.eq(gearCount(QRB.Database:QueryGear(20, 25, "WARRIOR", nil, 0, nil, "axe")), 0)
+end)
+
 H.test("query gear armor type filter", function()
   local QRB = load_db()
   -- nur Platte -> 4977 (it[6]="plate"); 1234/6000 haben keinen Rüstungstyp

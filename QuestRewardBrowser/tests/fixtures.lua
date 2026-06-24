@@ -3,7 +3,7 @@
 --        5000 graue Stoffhandschuhe (hands), 6000 grüner Ring (finger).
 QRB_Items = {
   [4977] = { 3, 24, 20, "feet", 1503, "plate" },
-  [1234] = { 2, 18, 15, "weapon1h", 1503, nil },
+  [1234] = { 2, 18, 15, "weapon1h", 1503, nil, "sword" },
   [5000] = { 0, 10, 8, "hands", 1503, "cloth" },
   [6000] = { 2, 19, 16, "finger", 1503, nil },
 }

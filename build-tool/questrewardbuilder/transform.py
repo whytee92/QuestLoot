@@ -37,6 +37,15 @@ ALL_CLASSES_MASK = 1 | 2 | 4 | 8 | 16 | 64 | 128 | 256 | 1024  # = 1503
 ITEM_CLASS_ARMOR = 4
 ARMOR_SUBCLASS_MAP = {1: "cloth", 2: "leather", 3: "mail", 4: "plate", 6: "shield"}
 
+ITEM_CLASS_WEAPON = 2
+# Waffen-Subklasse → Waffentyp. 1H/2H werden zur selben Kategorie zusammengefasst
+# (die Unterscheidung 1H/2H macht bereits der Slot-Filter weapon1h/weapon2h).
+WEAPON_SUBCLASS_MAP = {
+    0: "axe", 1: "axe", 4: "mace", 5: "mace", 7: "sword", 8: "sword",
+    6: "polearm", 10: "staff", 13: "fist", 15: "dagger",
+    2: "bow", 18: "crossbow", 3: "gun", 19: "wand", 16: "thrown",
+}
+
 
 def normalize_class_mask(allowable_class):
     if allowable_class is None or allowable_class <= 0:
@@ -48,6 +57,12 @@ def map_armor_type(item_class, subclass):
     if item_class != ITEM_CLASS_ARMOR:
         return None
     return ARMOR_SUBCLASS_MAP.get(subclass)
+
+
+def map_weapon_type(item_class, subclass):
+    if item_class != ITEM_CLASS_WEAPON:
+        return None
+    return WEAPON_SUBCLASS_MAP.get(subclass)
 
 
 REWARD_FIELDS = ["RewItemId%d" % i for i in range(1, 5)] + \
@@ -94,6 +109,8 @@ def build_item_record(item_row):
         "classMask": normalize_class_mask(item_row.get("AllowableClass")),
         "armorType": map_armor_type(item_row.get("class") or 0,
                                     item_row.get("subclass") or 0),
+        "weaponType": map_weapon_type(item_row.get("class") or 0,
+                                      item_row.get("subclass") or 0),
     }
 
 

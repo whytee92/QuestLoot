@@ -33,9 +33,9 @@ function GearView:Create(parent)
   view:SetPoint("BOTTOMRIGHT", 0, 0)
   view.minLevel, view.maxLevel, view.search = 1, 60, ""
 
-  -- ---- Filterleiste (zwei Zeilen) ----
+  -- ---- Filterleiste (drei Zeilen) ----
   local bar = CreateFrame("Frame", nil, view)
-  bar:SetPoint("TOPLEFT", 12, -6); bar:SetPoint("TOPRIGHT", -12, -6); bar:SetHeight(54)
+  bar:SetPoint("TOPLEFT", 12, -6); bar:SetPoint("TOPRIGHT", -12, -6); bar:SetHeight(80)
 
   local function label(text, anchor, x)
     local fs = bar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -44,8 +44,14 @@ function GearView:Create(parent)
     else fs:SetPoint("TOPLEFT", 0, 0) end
     return fs
   end
+  -- Startlabel einer neuen Zeile (unter dem Startlabel der Zeile darüber).
+  local function rowLabel(text, above)
+    local fs = bar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    fs:SetText(text); fs:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -12)
+    return fs
+  end
 
-  -- Zeile 1: Level / Klasse / Slot / Rüstung
+  -- Zeile 1: Level / Klasse / Qualität
   local lvlLbl = label(L.LBL_LEVEL)
   local fromBox = QRB.Widgets.CreateLevelBox(bar, 30); fromBox:SetPoint("LEFT", lvlLbl, "RIGHT", 6, 0)
   local toLbl = label(L.LBL_TO, fromBox, 6)
@@ -59,7 +65,20 @@ function GearView:Create(parent)
   for _, c in ipairs(CLASS_LIST) do classOpts[#classOpts + 1] = { value = c, text = QRB.CLASS_NAME[c] or c } end
   classDD:SetOptions(classOpts)
 
-  local slotLbl = label(L.LBL_SLOT, classDD, 10)
+  local qLbl = label(L.LBL_QUALITY, classDD, 10)
+  local qualDD = QRB.Widgets.CreateDropdown(bar, 120, function(v) view.qualityFilter = v; view:Refresh() end)
+  qualDD:SetPoint("LEFT", qLbl, "RIGHT", 6, 0)
+  -- Echte WoW-Qualitätsnamen, in Qualitätsfarbe. Filter ist EXAKT diese Qualität (0 = alle).
+  local qualOpts = { { value = 0, text = L.OPT_ANY_QUALITY } }
+  for _, q in ipairs({ 1, 2, 3, 4, 5 }) do
+    local c = QRB.QUALITY_COLOR[q] or { 1, 1, 1 }
+    local hex = string.format("%02x%02x%02x", math.floor(c[1]*255+0.5), math.floor(c[2]*255+0.5), math.floor(c[3]*255+0.5))
+    qualOpts[#qualOpts + 1] = { value = q, text = "|cff" .. hex .. QRB.QualityName(q) .. "|r" }
+  end
+  qualDD:SetOptions(qualOpts); qualDD:SetValue(0)
+
+  -- Zeile 2: Slot / Rüstung / Waffe
+  local slotLbl = rowLabel(L.LBL_SLOT, lvlLbl)
   local slotDD = QRB.Widgets.CreateDropdown(bar, 116, function(v) view.slot = v; view:Refresh() end)
   slotDD:SetPoint("LEFT", slotLbl, "RIGHT", 6, 0)
   local slotOpts = { { value = nil, text = L.OPT_ALL_SLOTS } }
@@ -75,22 +94,17 @@ function GearView:Create(parent)
   end
   armorDD:SetOptions(armorOpts); armorDD:SetValue(nil)
 
-  -- Zeile 2: Qualität / Suche / Filter zurücksetzen
-  local qLbl = bar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  qLbl:SetText(L.LBL_QUALITY); qLbl:SetPoint("TOPLEFT", lvlLbl, "BOTTOMLEFT", 0, -12)
-  local qualDD = QRB.Widgets.CreateDropdown(bar, 120, function(v) view.qualityFilter = v; view:Refresh() end)
-  qualDD:SetPoint("LEFT", qLbl, "RIGHT", 6, 0)
-  -- Echte WoW-Qualitätsnamen, in Qualitätsfarbe. Filter ist EXAKT diese Qualität (0 = alle).
-  local qualOpts = { { value = 0, text = L.OPT_ANY_QUALITY } }
-  for _, q in ipairs({ 1, 2, 3, 4, 5 }) do
-    local c = QRB.QUALITY_COLOR[q] or { 1, 1, 1 }
-    local hex = string.format("%02x%02x%02x", math.floor(c[1]*255+0.5), math.floor(c[2]*255+0.5), math.floor(c[3]*255+0.5))
-    qualOpts[#qualOpts + 1] = { value = q, text = "|cff" .. hex .. QRB.QualityName(q) .. "|r" }
+  local weaponLbl = label(L.LBL_WEAPON, armorDD, 10)
+  local weaponDD = QRB.Widgets.CreateDropdown(bar, 120, function(v) view.weaponType = v; view:Refresh() end)
+  weaponDD:SetPoint("LEFT", weaponLbl, "RIGHT", 6, 0)
+  local weaponOpts = { { value = nil, text = L.OPT_ALL_WEAPON } }
+  for _, w in ipairs({ "sword","axe","mace","dagger","fist","polearm","staff","bow","crossbow","gun","wand","thrown" }) do
+    weaponOpts[#weaponOpts + 1] = { value = w, text = QRB.WEAPON_NAME[w] or w }
   end
-  qualDD:SetOptions(qualOpts)
-  qualDD:SetValue(0)
+  weaponDD:SetOptions(weaponOpts); weaponDD:SetValue(nil)
 
-  local searchLbl = label(L.LBL_SEARCH, qualDD, 12)
+  -- Zeile 3: Suche / Filter zurücksetzen
+  local searchLbl = rowLabel(L.LBL_SEARCH, slotLbl)
   local search = CreateFrame("EditBox", nil, bar, "InputBoxTemplate")
   search:SetSize(150, 20); search:SetAutoFocus(false)
   search:SetPoint("LEFT", searchLbl, "RIGHT", 8, 0)
@@ -135,13 +149,13 @@ function GearView:Create(parent)
   -- Trennlinie zwischen Filterbereich und Ergebnisliste
   local fdiv = view:CreateTexture(nil, "ARTWORK")
   fdiv:SetColorTexture(0.3, 0.26, 0.16, 0.7); fdiv:SetHeight(1)
-  fdiv:SetPoint("TOPLEFT", 12, -61); fdiv:SetPoint("TOPRIGHT", -12, -61)
+  fdiv:SetPoint("TOPLEFT", 12, -88); fdiv:SetPoint("TOPRIGHT", -12, -88)
 
   -- Liste in einen eigenen Body-Frame UNTER die Filterleiste setzen (sonst Überlappung)
   local body = CreateFrame("Frame", nil, view)
-  body:SetPoint("TOPLEFT", 0, -64)
+  body:SetPoint("TOPLEFT", 0, -90)
   body:SetPoint("BOTTOMRIGHT", 0, 0)
-  view.list = QRB.ResultList:Create(body, { rowHeight = 36, visibleRows = 11, rowBuilder = rowBuilder })
+  view.list = QRB.ResultList:Create(body, { rowHeight = 36, visibleRows = 10, rowBuilder = rowBuilder })
 
   -- Hinweis bei 0 Treffern, damit eine leere Liste nicht "kaputt" aussieht
   view.emptyMsg = body:CreateFontString(nil, "OVERLAY", "GameFontDisable")
@@ -151,7 +165,7 @@ function GearView:Create(parent)
 
   function view:Refresh()
     local flat = flatten(QRB.Database:QueryGear(self.minLevel, self.maxLevel, self.classToken,
-      self.slot, self.qualityFilter or 0, self.armorType), QRB.Database, self.search)
+      self.slot, self.qualityFilter or 0, self.armorType, self.weaponType), QRB.Database, self.search)
     self.list:SetData(flat)
     self.count:SetText(string.format(L.COUNT_REWARDS, flat.count))
     if flat.count == 0 then self.emptyMsg:Show() else self.emptyMsg:Hide() end
@@ -160,16 +174,17 @@ function GearView:Create(parent)
   function view:ResetFilters()
     local lvl = UnitLevel and UnitLevel("player") or 1
     self.minLevel = math.max(1, lvl - 2); self.maxLevel = lvl + 3
-    self.slot = nil; self.qualityFilter = 0; self.armorType = nil; self.search = ""
+    self.slot = nil; self.qualityFilter = 0; self.armorType = nil; self.weaponType = nil; self.search = ""
     local _, own = UnitClass("player"); self.classToken = own or "WARRIOR"
-    slotDD:SetValue(nil); qualDD:SetValue(0); armorDD:SetValue(nil); classDD:SetValue(self.classToken)
+    slotDD:SetValue(nil); qualDD:SetValue(0); armorDD:SetValue(nil); weaponDD:SetValue(nil); classDD:SetValue(self.classToken)
     fromBox:SetText(tostring(self.minLevel)); toBox:SetText(tostring(self.maxLevel)); search:SetText("")
     self:Refresh()
   end
 
   -- Defaults: Auto-Range + eigene Klasse
   local lvl = UnitLevel and UnitLevel("player") or 1
-  view.minLevel = math.max(1, lvl - 2); view.maxLevel = lvl + 3; view.qualityFilter = 0; view.armorType = nil
+  view.minLevel = math.max(1, lvl - 2); view.maxLevel = lvl + 3
+  view.qualityFilter = 0; view.armorType = nil; view.weaponType = nil
   local _, own = UnitClass("player"); view.classToken = own or "WARRIOR"
   classDD:SetValue(view.classToken); fromBox:SetText(tostring(view.minLevel)); toBox:SetText(tostring(view.maxLevel))
   return view

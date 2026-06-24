@@ -46,7 +46,8 @@ def run(src_dir, out_dir, zones_path=RESOURCES):
             continue
         irec = transform.build_item_record(row)
         items_core[item_id] = [irec["quality"], irec["itemLevel"], irec["reqLevel"],
-                               irec["slot"], irec["classMask"], irec["armorType"]]
+                               irec["slot"], irec["classMask"], irec["armorType"],
+                               irec["weaponType"]]
         item_names_en[item_id] = row.get("name") or ""
         item_names_de[item_id] = item_loc.get(item_id) or row.get("name") or ""
 

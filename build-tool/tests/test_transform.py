@@ -76,15 +76,40 @@ def test_build_quest_record_shape():
     }
 
 
+def test_map_weapon_type():
+    # item class 2 = Waffe; 1H/2H -> selbe Kategorie
+    assert transform.map_weapon_type(2, 7) == "sword"   # 1H-Schwert
+    assert transform.map_weapon_type(2, 8) == "sword"   # 2H-Schwert
+    assert transform.map_weapon_type(2, 0) == "axe"
+    assert transform.map_weapon_type(2, 15) == "dagger"
+    assert transform.map_weapon_type(2, 10) == "staff"
+    assert transform.map_weapon_type(2, 19) == "wand"
+    assert transform.map_weapon_type(4, 7) is None      # Rüstung -> kein Waffentyp
+    assert transform.map_weapon_type(2, 20) is None     # Angel -> nicht gemappt
+
+
 def test_build_item_record_shape():
+    # Rüstung (class 4): armorType gesetzt, weaponType None
     item_row = {"entry": 4977, "class": 4, "subclass": 3, "name": "Worn Mail Boots",
                 "Quality": 2, "ItemLevel": 22, "RequiredLevel": 17,
                 "InventoryType": 8, "AllowableClass": 0}
     rec = transform.build_item_record(item_row)
     assert rec == {
         "itemId": 4977, "quality": 2, "itemLevel": 22, "reqLevel": 17,
-        "slot": "feet", "classMask": transform.ALL_CLASSES_MASK, "armorType": "mail",
+        "slot": "feet", "classMask": transform.ALL_CLASSES_MASK,
+        "armorType": "mail", "weaponType": None,
     }
+
+
+def test_build_item_record_weapon():
+    # Waffe (class 2, subclass 7 = 1H-Schwert): weaponType gesetzt, armorType None
+    item_row = {"entry": 1234, "class": 2, "subclass": 7, "name": "Short Sword",
+                "Quality": 1, "ItemLevel": 18, "RequiredLevel": 15,
+                "InventoryType": 13, "AllowableClass": -1}
+    rec = transform.build_item_record(item_row)
+    assert rec["weaponType"] == "sword"
+    assert rec["armorType"] is None
+    assert rec["slot"] == "weapon1h"
 
 
 import os
