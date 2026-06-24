@@ -1,4 +1,4 @@
-## Interface: 11507
+## Interface: 11508
 ## Title: Quest Reward Browser
 ## Notes: Browse quest reward gear by slot/level or quests by level range.
 ## Author: Yannic
