@@ -51,8 +51,8 @@ local CLASS_DE = {
   SHAMAN="Schamane", MAGE="Magier", WARLOCK="Hexenmeister", DRUID="Druide",
 }
 
--- Fallback-Qualitätsnamen (falls die Client-Strings ITEM_QUALITYn_DESC fehlen,
--- z. B. im Test-Harness). Im Spiel werden die echten WoW-Strings bevorzugt.
+-- Geläufige, lokalisierte Qualitätsnamen (Farbe → Name):
+-- weiß=Gewöhnlich, grün=Ungewöhnlich, blau=Selten, lila=Episch, orange=Legendär.
 local QUALN_EN = { [1]="Common", [2]="Uncommon", [3]="Rare", [4]="Epic", [5]="Legendary" }
 local QUALN_DE = { [1]="Gewöhnlich", [2]="Ungewöhnlich", [3]="Selten", [4]="Episch", [5]="Legendär" }
 
@@ -62,10 +62,10 @@ QRB.SLOT_LABEL = de and SLOT_DE or SLOT_EN
 QRB.CLASS_NAME = de and CLASS_DE or CLASS_EN
 QRB.QUALITY_NAME = de and QUALN_DE or QUALN_EN
 
--- Echter, lokalisierter WoW-Qualitätsname (bevorzugt die Client-Strings).
+-- Lokalisierter Qualitätsname. Bewusst NICHT die Client-Strings
+-- ITEM_QUALITYn_DESC: die sind im deutschen Client verwirrend (Q1="Verbreitet",
+-- Q2/grün="Selten", Q3/blau="Rar"). Wir nutzen die geläufigen Namen.
 function QRB.QualityName(q)
-  local g = _G and _G["ITEM_QUALITY" .. q .. "_DESC"]
-  if g and g ~= "" then return g end
   return QRB.QUALITY_NAME[q] or ("Q" .. q)
 end
 

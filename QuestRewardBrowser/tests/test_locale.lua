@@ -23,16 +23,19 @@ H.test("locale falls back to english", function()
   H.eq(QRB.CLASS_NAME["WARLOCK"], "Warlock")
 end)
 
-H.test("quality name falls back to localized table without client string", function()
-  _G["ITEM_QUALITY3_DESC"] = nil
-  H.eq(load("deDE").QualityName(3), "Selten")
-  H.eq(load("frFR").QualityName(3), "Rare")
+H.test("quality name uses conventional localized names", function()
+  -- Farbe -> Name: grün=Ungewöhnlich(2), blau=Selten(3)
+  H.eq(load("deDE").QualityName(1), "Gewöhnlich")
   H.eq(load("deDE").QualityName(2), "Ungewöhnlich")
+  H.eq(load("deDE").QualityName(3), "Selten")
+  H.eq(load("deDE").QualityName(5), "Legendär")
+  H.eq(load("frFR").QualityName(3), "Rare")
 end)
 
-H.test("quality name prefers client string when present", function()
-  _G["ITEM_QUALITY3_DESC"] = "ClientSelten"
-  H.eq(load("deDE").QualityName(3), "ClientSelten")
+H.test("quality name ignores the confusing client strings", function()
+  -- Selbst wenn der Client "Rar" für Q3 liefert, nutzen wir "Selten".
+  _G["ITEM_QUALITY3_DESC"] = "Rar"
+  H.eq(load("deDE").QualityName(3), "Selten")
   _G["ITEM_QUALITY3_DESC"] = nil
 end)
 
