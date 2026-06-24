@@ -140,11 +140,23 @@ function QuestView:Create(parent)
 
   local function rowBuilder(row, entry)
     if entry.kind == "header" then
-      row.icon:Hide(); row.label:SetText("|cffffd100" .. entry.text .. "|r")
+      row.icon:Hide()
+      -- Gebiets-/Kategorie-Überschrift: getönte Hintergrund-Leiste + helles Gold,
+      -- damit sie klar von den Quests darunter absticht.
+      if not row.qvHeaderBg then
+        local t = row:CreateTexture(nil, "BACKGROUND")
+        t:SetPoint("TOPLEFT", 0, 0); t:SetPoint("BOTTOMRIGHT", 0, 0)
+        t:SetColorTexture(0.32, 0.25, 0.12, 0.6)
+        row.qvHeaderBg = t
+      end
+      row.qvHeaderBg:Show()
+      row.label:SetText("|cffffe066" .. entry.text .. "|r")
       row:SetScript("OnClick", nil); row:SetScript("OnEnter", nil); row:SetScript("OnLeave", nil)
     else
       row.icon:Hide()
-      row.label:SetText(entry.name .. "  |cff808080(" .. entry.level .. ")|r")
+      if row.qvHeaderBg then row.qvHeaderBg:Hide() end
+      -- Quest eingerückt + weiß: klar als Eintrag unter der Überschrift erkennbar.
+      row.label:SetText("   |cffffffff" .. entry.name .. "|r  |cff909090(" .. entry.level .. ")|r")
       row:SetScript("OnClick", function()
         view.list:SetSelected(entry.key); view._selected = entry; showDetail(entry)
       end)
