@@ -68,8 +68,14 @@ function GearView:Create(parent)
   local qLbl = label(L.LBL_QUALITY, classDD, 10)
   local qualDD = QRB.Widgets.CreateDropdown(bar, 120, function(v) view.minQuality = v; view:Refresh() end)
   qualDD:SetPoint("LEFT", qLbl, "RIGHT", 6, 0)
-  qualDD:SetOptions({ { value = 0, text = L.OPT_ANY_QUALITY }, { value = 2, text = L.QUAL_UNCOMMON },
-    { value = 3, text = L.QUAL_RARE }, { value = 4, text = L.QUAL_EPIC } })
+  -- Echte WoW-Qualitätsnamen, in Qualitätsfarbe. Filter ist "ab dieser Qualität".
+  local qualOpts = { { value = 0, text = L.OPT_ANY_QUALITY } }
+  for _, q in ipairs({ 1, 2, 3, 4, 5 }) do
+    local c = QRB.QUALITY_COLOR[q] or { 1, 1, 1 }
+    local hex = string.format("%02x%02x%02x", math.floor(c[1]*255+0.5), math.floor(c[2]*255+0.5), math.floor(c[3]*255+0.5))
+    qualOpts[#qualOpts + 1] = { value = q, text = "|cff" .. hex .. QRB.QualityName(q) .. "|r" }
+  end
+  qualDD:SetOptions(qualOpts)
   qualDD:SetValue(0)
 
   -- Zeile 2: Suche / Reset / Anzahl
@@ -127,11 +133,18 @@ function GearView:Create(parent)
   body:SetPoint("BOTTOMRIGHT", 0, 0)
   view.list = QRB.ResultList:Create(body, { rowHeight = 36, visibleRows = 11, rowBuilder = rowBuilder })
 
+  -- Hinweis bei 0 Treffern, damit eine leere Liste nicht "kaputt" aussieht
+  view.emptyMsg = body:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+  view.emptyMsg:SetPoint("TOP", 0, -50)
+  view.emptyMsg:SetText(L.NO_RESULTS)
+  view.emptyMsg:Hide()
+
   function view:Refresh()
     local flat = flatten(QRB.Database:QueryGear(self.minLevel, self.maxLevel, self.classToken, self.slot, self.minQuality or 0),
       QRB.Database, self.search)
     self.list:SetData(flat)
     self.count:SetText(string.format(L.COUNT_REWARDS, flat.count))
+    if flat.count == 0 then self.emptyMsg:Show() else self.emptyMsg:Hide() end
   end
 
   function view:ResetFilters()

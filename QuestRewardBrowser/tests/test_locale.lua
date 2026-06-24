@@ -23,6 +23,19 @@ H.test("locale falls back to english", function()
   H.eq(QRB.CLASS_NAME["WARLOCK"], "Warlock")
 end)
 
+H.test("quality name falls back to localized table without client string", function()
+  _G["ITEM_QUALITY3_DESC"] = nil
+  H.eq(load("deDE").QualityName(3), "Selten")
+  H.eq(load("frFR").QualityName(3), "Rare")
+  H.eq(load("deDE").QualityName(2), "Ungewöhnlich")
+end)
+
+H.test("quality name prefers client string when present", function()
+  _G["ITEM_QUALITY3_DESC"] = "ClientSelten"
+  H.eq(load("deDE").QualityName(3), "ClientSelten")
+  _G["ITEM_QUALITY3_DESC"] = nil
+end)
+
 H.test("text match is case-insensitive substring, nil-safe", function()
   local QRB = load("enUS")
   H.eq(QRB.TextMatch("Worn Mail Boots", "mail"), true)
