@@ -14,6 +14,8 @@ function DB:Init()
   self.itemNames = pick("QRB_ItemNames", locale)
   self.questNames = pick("QRB_QuestNames", locale)
   self.zoneNames = pick("QRB_ZoneNames", locale)
+  self.detail = QRB_QuestDetail or {}
+  self.giverNames = pick("QRB_GiverNames", locale)
   self.quests = QRB_Quests or {}
   self.items = QRB_Items or {}
   self._zoneCache = {}
@@ -161,4 +163,54 @@ function DB:QueryGear(minLevel, maxLevel, classToken, slotFilter, qualityFilter,
     groups[#groups + 1] = { slot = slot, label = QRB.SLOT_LABEL[slot] or slot, items = items }
   end
   return { groups = groups }
+end
+
+
+-- Questgeber-Infos: { npcId, name, x, y } oder nil (kein NPC-Geber).
+function DB:QuestGiver(questId)
+  local d = self.detail[questId]
+  if not d or (d[1] or 0) == 0 then return nil end
+  return {
+    npcId = d[1],
+    name = self.giverNames[d[1]] or ("NPC " .. d[1]),
+    x = d[3] and d[3] / 10 or nil,
+    y = d[4] and d[4] / 10 or nil,
+  }
+end
+
+-- Komplette Vorquest-Kette (Namen, von vorn nach hinten), zyklensicher.
+function DB:PrereqChain(questId)
+  local chain, seen = {}, {}
+  local d = self.detail[questId]
+  local prev = d and d[2] or 0
+  while prev and prev ~= 0 and not seen[prev] do
+    seen[prev] = true
+    table.insert(chain, 1, self:QuestName(prev))
+    local pd = self.detail[prev]
+    prev = pd and pd[2] or 0
+  end
+  return chain
+end
+
+-- Favoriten (pro Charakter, SavedVariablesPerCharacter).
+function DB:InitFavorites()
+  QuestRewardBrowserCharDB = QuestRewardBrowserCharDB or {}
+  QuestRewardBrowserCharDB.favorites = QuestRewardBrowserCharDB.favorites or {}
+  self.favorites = QuestRewardBrowserCharDB.favorites
+end
+
+function DB:IsFavorite(itemId)
+  return (self.favorites and self.favorites[itemId]) == true
+end
+
+function DB:ToggleFavorite(itemId)
+  if not self.favorites then return end
+  self.favorites[itemId] = (not self.favorites[itemId]) or nil
+end
+
+function DB:FavoriteItems()
+  local list = {}
+  if self.favorites then for id in pairs(self.favorites) do list[#list + 1] = id end end
+  table.sort(list)
+  return list
 end

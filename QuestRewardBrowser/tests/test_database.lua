@@ -142,3 +142,31 @@ H.test("zone name falls back to shipped data without api", function()
   H.eq(QRB.Database:ZoneName(44), "Redridge Mountains")  -- aus zones-Datei
   H.eq(QRB.Database:ZoneName(99999), "Zone 99999")       -- nichts -> Notnagel
 end)
+
+H.test("quest giver resolves name and coords", function()
+  local QRB = load_db("deDE")
+  local g = QRB.Database:QuestGiver(13)
+  H.eq(g.name, "Gryan Stoutmantle"); H.eq(g.npcId, 777)
+  H.eq(g.x, 56.3); H.eq(g.y, 47.5)
+  local g2 = QRB.Database:QuestGiver(15)
+  H.eq(g2.name, "Ausbilderin Sue"); H.truthy(g2.x == nil)
+  H.truthy(QRB.Database:QuestGiver(20) == nil)
+end)
+
+H.test("prereq chain follows prevId, cycle-safe", function()
+  local QRB = load_db("enUS")
+  local chain = QRB.Database:PrereqChain(13)
+  H.eq(#chain, 1); H.eq(chain[1], "Choice Quest")
+  H.eq(#QRB.Database:PrereqChain(15), 0)
+end)
+
+H.test("favorites toggle and query", function()
+  local QRB = load_db("enUS")
+  _G.QuestRewardBrowserCharDB = {}
+  QRB.Database:InitFavorites()
+  H.eq(QRB.Database:IsFavorite(4977), false)
+  QRB.Database:ToggleFavorite(4977)
+  H.eq(QRB.Database:IsFavorite(4977), true)
+  QRB.Database:ToggleFavorite(4977)
+  H.eq(QRB.Database:IsFavorite(4977), false)
+end)

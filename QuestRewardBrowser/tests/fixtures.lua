@@ -29,3 +29,12 @@ QRB_QuestNames_enUS = { [13] = "Boots Quest", [15] = "Choice Quest", [20] = "Lat
 QRB_QuestNames_deDE = { [13] = "Stiefel-Quest", [15] = "Auswahl-Quest", [20] = "Späte Quest" }
 QRB_ZoneNames_enUS = { [44] = "Redridge Mountains", [10] = "Duskwood" }
 QRB_ZoneNames_deDE = { [44] = "Rotkammgebirge", [10] = "Düsterwald" }
+
+QRB_QuestDetail = {
+  -- [questId] = { giverId, prevId, x(×10|nil), y(×10|nil) }
+  [13] = { 777, 15, 563, 475 },
+  [15] = { 888, 0, nil, nil },
+  [20] = { 0, 0, nil, nil },
+}
+QRB_GiverNames_enUS = { [777] = "Gryan Stoutmantle", [888] = "Trainer Sue" }
+QRB_GiverNames_deDE = { [777] = "Gryan Stoutmantle", [888] = "Ausbilderin Sue" }
