@@ -42,6 +42,8 @@ function MainFrame:Create()
 
   local gearTab = makeTab(L.TAB_GEAR, 12)
   local questTab = makeTab(L.TAB_QUEST, 12 + TAB_W + 4)
+  local favTab = makeTab(L.TAB_FAVORITES, 12 + 2 * (TAB_W + 4))
+  local tabs = { gearTab, questTab, favTab }
 
   -- Trennlinie unter den Tabs; der aktive Tab-Akzent sitzt genau darauf.
   local divider = f:CreateTexture(nil, "ARTWORK")
@@ -52,27 +54,31 @@ function MainFrame:Create()
 
   f.gearView = QRB.GearView:Create(f)
   f.questView = QRB.QuestView:Create(f)
+  f.favView = QRB.FavoritesView:Create(f)
 
   local function setTabHighlight(id)
-    local active, inactive = gearTab, questTab
-    if id == 2 then active, inactive = questTab, gearTab end
-    active.bg:SetColorTexture(0.22, 0.17, 0.09, 1)
-    active.text:SetTextColor(1, 0.82, 0)
-    active.accent:Show()
-    inactive.bg:SetColorTexture(0.09, 0.08, 0.05, 1)
-    inactive.text:SetTextColor(0.62, 0.56, 0.43)
-    inactive.accent:Hide()
+    for i, t in ipairs(tabs) do
+      if i == id then
+        t.bg:SetColorTexture(0.22, 0.17, 0.09, 1); t.text:SetTextColor(1, 0.82, 0); t.accent:Show()
+      else
+        t.bg:SetColorTexture(0.09, 0.08, 0.05, 1); t.text:SetTextColor(0.62, 0.56, 0.43); t.accent:Hide()
+      end
+    end
   end
 
   local function Select(which)
+    f.gearView:Hide(); f.questView:Hide(); f.favView:Hide()
     if which == "gear" then
-      f.gearView:Show(); f.questView:Hide(); setTabHighlight(1); f.gearView:Refresh()
+      f.gearView:Show(); setTabHighlight(1); f.gearView:Refresh()
+    elseif which == "quest" then
+      f.questView:Show(); setTabHighlight(2); f.questView:Refresh()
     else
-      f.questView:Show(); f.gearView:Hide(); setTabHighlight(2); f.questView:Refresh()
+      f.favView:Show(); setTabHighlight(3); f.favView:Refresh()
     end
   end
   gearTab:SetScript("OnClick", function() Select("gear") end)
   questTab:SetScript("OnClick", function() Select("quest") end)
+  favTab:SetScript("OnClick", function() Select("fav") end)
 
   self.frame = f
   Select("gear")

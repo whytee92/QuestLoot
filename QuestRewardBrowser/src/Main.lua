@@ -4,6 +4,7 @@ local QRB = QuestRewardBrowser
 local function OnLogin()
   QuestRewardBrowserDB = QuestRewardBrowserDB or {}
   QRB.Database:Init()
+  QRB.Database:InitFavorites()
   QRB.MainFrame:Create()
   QRB.Minimap:Create()
 end
