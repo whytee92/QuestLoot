@@ -2,11 +2,11 @@ local H = _G.__H
 local base = (arg[0]):match("(.*[/\\])")
 
 local function load(locale)
-  QuestRewardBrowser = {}
+  QuestLoot = {}
   _G.GetLocale = function() return locale or "enUS" end
   dofile(base .. "../src/Const.lua")
   dofile(base .. "../src/Locale.lua")
-  return QuestRewardBrowser
+  return QuestLoot
 end
 
 H.test("locale picks german strings on deDE", function()

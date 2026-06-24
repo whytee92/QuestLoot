@@ -153,7 +153,7 @@ def _write(out_dir, filename, global_name, mapping):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Build QuestRewardBrowser Lua data")
+    parser = argparse.ArgumentParser(description="Build QuestLoot Lua data")
     parser.add_argument("--src", required=True, help="Ordner mit classic-db .sql Dateien")
     parser.add_argument("--out", required=True, help="Ziel-data-Ordner des Addons")
     args = parser.parse_args(argv)

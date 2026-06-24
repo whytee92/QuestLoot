@@ -1,5 +1,5 @@
-QuestRewardBrowser = QuestRewardBrowser or {}
-local QRB = QuestRewardBrowser
+QuestLoot = QuestLoot or {}
+local QRB = QuestLoot
 
 -- Welche Rüstungstypen jede Klasse letztlich nutzen kann (Max-Level-Sicht)
 QRB.CLASS_ARMOR = {

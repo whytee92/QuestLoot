@@ -1,5 +1,5 @@
-QuestRewardBrowser = QuestRewardBrowser or {}
-local QRB = QuestRewardBrowser
+QuestLoot = QuestLoot or {}
+local QRB = QuestLoot
 local FavoritesView = {}
 QRB.FavoritesView = FavoritesView
 

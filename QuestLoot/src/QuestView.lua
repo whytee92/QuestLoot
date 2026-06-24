@@ -1,5 +1,5 @@
-QuestRewardBrowser = QuestRewardBrowser or {}
-local QRB = QuestRewardBrowser
+QuestLoot = QuestLoot or {}
+local QRB = QuestLoot
 local QuestView = {}
 QRB.QuestView = QuestView
 

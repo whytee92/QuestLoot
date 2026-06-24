@@ -1,5 +1,5 @@
-QuestRewardBrowser = QuestRewardBrowser or {}
-local QRB = QuestRewardBrowser
+QuestLoot = QuestLoot or {}
+local QRB = QuestLoot
 local Tooltip = {}
 QRB.Tooltip = Tooltip
 
@@ -52,5 +52,7 @@ function Tooltip:AttachItem(row, itemId)
   row:SetScript("OnLeave", function(self)
     self:SetScript("OnUpdate", nil)
     GameTooltip:Hide()
+    if ShoppingTooltip1 then ShoppingTooltip1:Hide() end
+    if ShoppingTooltip2 then ShoppingTooltip2:Hide() end
   end)
 end

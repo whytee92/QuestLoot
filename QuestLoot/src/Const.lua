@@ -1,5 +1,5 @@
-QuestRewardBrowser = QuestRewardBrowser or {}
-local QRB = QuestRewardBrowser
+QuestLoot = QuestLoot or {}
+local QRB = QuestLoot
 
 -- Arithmetisches bitweises UND (kompatibel 5.1/5.4/WoW, keine bit-Lib nötig)
 function QRB.band(a, b)

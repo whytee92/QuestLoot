@@ -1,5 +1,5 @@
-QuestRewardBrowser = QuestRewardBrowser or {}
-local QRB = QuestRewardBrowser
+QuestLoot = QuestLoot or {}
+local QRB = QuestLoot
 local Minimap_ = {}
 QRB.Minimap = Minimap_
 
@@ -13,8 +13,8 @@ end
 
 function Minimap_:Create()
   if self.button then return end
-  QuestRewardBrowserDB = QuestRewardBrowserDB or {}
-  local db = QuestRewardBrowserDB
+  QuestLootDB = QuestLootDB or {}
+  local db = QuestLootDB
   if db.minimapAngle == nil then db.minimapAngle = 205 end   -- Default-Position
 
   local btn = CreateFrame("Button", "QRBMinimapButton", Minimap)

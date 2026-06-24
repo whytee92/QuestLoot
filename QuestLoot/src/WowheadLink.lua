@@ -1,5 +1,5 @@
-QuestRewardBrowser = QuestRewardBrowser or {}
-local QRB = QuestRewardBrowser
+QuestLoot = QuestLoot or {}
+local QRB = QuestLoot
 
 -- Wowhead-Classic-URL, locale-abhängig (deDE -> /de/).
 function QRB.WowheadURL(kind, id)

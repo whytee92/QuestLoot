@@ -1,8 +1,8 @@
 local H = _G.__H
-QuestRewardBrowser = {}
+QuestLoot = {}
 dofile((arg and arg[0] or ""):match("(.*[/\\])") and
   ((arg[0]):match("(.*[/\\])") .. "../src/Const.lua") or "../src/Const.lua")
-local QRB = QuestRewardBrowser
+local QRB = QuestLoot
 
 H.test("band isolates shared bits", function()
   H.eq(QRB.band(77, 1), 1)      -- 77 enthält Bit 1

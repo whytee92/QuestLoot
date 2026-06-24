@@ -2,15 +2,15 @@ local H = _G.__H
 local base = (arg[0]):match("(.*[/\\])")
 
 local function load_db(locale)
-  QuestRewardBrowser = {}
+  QuestLoot = {}
   _G.GetLocale = function() return locale or "enUS" end
   dofile(base .. "../src/Const.lua")
   dofile(base .. "../src/Locale.lua")
   dofile(base .. "../src/Class.lua")
   dofile(base .. "fixtures.lua")
   dofile(base .. "../src/Database.lua")
-  QuestRewardBrowser.Database:Init()
-  return QuestRewardBrowser
+  QuestLoot.Database:Init()
+  return QuestLoot
 end
 
 H.test("init builds item to quest index", function()
@@ -162,7 +162,7 @@ end)
 
 H.test("favorites toggle and query", function()
   local QRB = load_db("enUS")
-  _G.QuestRewardBrowserCharDB = {}
+  _G.QuestLootCharDB = {}
   QRB.Database:InitFavorites()
   H.eq(QRB.Database:IsFavorite(4977), false)
   QRB.Database:ToggleFavorite(4977)

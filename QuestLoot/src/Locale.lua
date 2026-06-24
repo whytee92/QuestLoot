@@ -1,8 +1,8 @@
-QuestRewardBrowser = QuestRewardBrowser or {}
-local QRB = QuestRewardBrowser
+QuestLoot = QuestLoot or {}
+local QRB = QuestLoot
 
 local EN = {
-  TITLE = "Quest Reward Browser",
+  TITLE = "QuestLoot",
   TAB_GEAR = "By Gear", TAB_QUEST = "By Quest",
   LBL_LEVEL = "Level:", LBL_TO = "to", LBL_SLOT = "Slot:", LBL_CLASS = "Class:",
   LBL_QUALITY = "Quality:", LBL_FACTION = "Faction:", LBL_ZONE = "Zone:", LBL_SEARCH = "Search:",
@@ -23,7 +23,7 @@ local EN = {
   COPY_TOOLTIP = "Click: copy Wowhead link", COMPARE_HINT = "Hold Shift to compare",
 }
 local DE = {
-  TITLE = "Quest-Belohnungen",
+  TITLE = "QuestLoot",
   TAB_GEAR = "Nach Ausrüstung", TAB_QUEST = "Nach Quests",
   LBL_LEVEL = "Level:", LBL_TO = "bis", LBL_SLOT = "Slot:", LBL_CLASS = "Klasse:",
   LBL_QUALITY = "Qualität:", LBL_FACTION = "Fraktion:", LBL_ZONE = "Gebiet:", LBL_SEARCH = "Suche:",

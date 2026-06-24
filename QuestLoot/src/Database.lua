@@ -1,5 +1,5 @@
-QuestRewardBrowser = QuestRewardBrowser or {}
-local QRB = QuestRewardBrowser
+QuestLoot = QuestLoot or {}
+local QRB = QuestLoot
 local DB = {}
 QRB.Database = DB
 
@@ -197,9 +197,9 @@ end
 
 -- Favoriten (pro Charakter, SavedVariablesPerCharacter).
 function DB:InitFavorites()
-  QuestRewardBrowserCharDB = QuestRewardBrowserCharDB or {}
-  QuestRewardBrowserCharDB.favorites = QuestRewardBrowserCharDB.favorites or {}
-  self.favorites = QuestRewardBrowserCharDB.favorites
+  QuestLootCharDB = QuestLootCharDB or {}
+  QuestLootCharDB.favorites = QuestLootCharDB.favorites or {}
+  self.favorites = QuestLootCharDB.favorites
 end
 
 function DB:IsFavorite(itemId)

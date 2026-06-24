@@ -1,10 +1,10 @@
 local H = _G.__H
 local base = (arg[0]):match("(.*[/\\])")
 local function load(locale)
-  QuestRewardBrowser = {}
+  QuestLoot = {}
   _G.GetLocale = function() return locale or "enUS" end
   dofile(base .. "../src/WowheadLink.lua")
-  return QuestRewardBrowser
+  return QuestLoot
 end
 
 H.test("wowhead url is locale-aware", function()

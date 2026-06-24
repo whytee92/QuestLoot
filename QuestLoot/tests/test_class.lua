@@ -1,9 +1,9 @@
 local H = _G.__H
 local base = (arg[0]):match("(.*[/\\])")
-QuestRewardBrowser = {}
+QuestLoot = {}
 dofile(base .. "../src/Const.lua")
 dofile(base .. "../src/Class.lua")
-local QRB = QuestRewardBrowser
+local QRB = QuestLoot
 
 local function item(over)
   local it = { classMask = QRB.band(1503, 1503), armorType = nil }

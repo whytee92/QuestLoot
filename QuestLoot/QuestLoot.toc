@@ -1,10 +1,10 @@
 ## Interface: 11508
-## Title: Quest Reward Browser
-## Notes: Browse quest reward gear by slot/level or quests by level range.
+## Title: QuestLoot
+## Notes: Browse quest reward gear by slot/level/class or quests by level range. /qb
 ## Author: Yannic
 ## Version: 0.1.0
-## SavedVariables: QuestRewardBrowserDB
-## SavedVariablesPerCharacter: QuestRewardBrowserCharDB
+## SavedVariables: QuestLootDB
+## SavedVariablesPerCharacter: QuestLootCharDB
 
 data\quests_core.lua
 data\items_core.lua
