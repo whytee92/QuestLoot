@@ -53,10 +53,37 @@ function W.CreateDropdown(parent, width, onSelect)
   border:SetColorTexture(0.5, 0.4, 0.2, 1)
   pop.buttons = {}
 
+  -- Popup-Höhe begrenzen: höchstens MAX_VISIBLE Einträge, Rest per Mausrad scrollbar.
+  local MAX_VISIBLE = 12
+  pop.offset = 0
+
+  local function renderPop()
+    local n = #dd.options
+    local shown = math.min(n, MAX_VISIBLE)
+    pop.offset = math.max(0, math.min(pop.offset, n - shown))
+    for i = 1, MAX_VISIBLE do
+      local b = pop.buttons[i]
+      local opt = dd.options[i + pop.offset]
+      if b and opt then
+        b.text:SetText(opt.text)
+        b:SetScript("OnClick", function()
+          dd.value = opt.value
+          dd:SetText(opt.text)
+          pop:Hide()
+          if dd.onSelect then dd.onSelect(opt.value) end
+        end)
+        b:Show()
+      elseif b then
+        b:Hide()
+      end
+    end
+    pop:SetSize(width, shown * 18 + 4)
+  end
+
   function dd:SetOptions(options)
     self.options = options
-    for _, b in ipairs(pop.buttons) do b:Hide() end
-    for i, opt in ipairs(options) do
+    pop.offset = 0
+    for i = 1, MAX_VISIBLE do
       local b = pop.buttons[i]
       if not b then
         b = CreateFrame("Button", nil, pop)
@@ -65,23 +92,22 @@ function W.CreateDropdown(parent, width, onSelect)
         b:SetPoint("RIGHT", pop, "RIGHT", -2, 0)
         b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         b.text:SetPoint("LEFT", 4, 0)
+        b.text:SetPoint("RIGHT", -4, 0)
         b.text:SetJustifyH("LEFT")
         local hl = b:CreateTexture(nil, "HIGHLIGHT")
         hl:SetAllPoints()
         hl:SetColorTexture(1, 1, 1, 0.18)
         pop.buttons[i] = b
       end
-      b.text:SetText(opt.text)
-      b:SetScript("OnClick", function()
-        dd.value = opt.value
-        dd:SetText(opt.text)
-        pop:Hide()
-        if dd.onSelect then dd.onSelect(opt.value) end
-      end)
-      b:Show()
     end
-    pop:SetSize(width, math.max(1, #options) * 18 + 4)
+    renderPop()
   end
+
+  pop:EnableMouseWheel(true)
+  pop:SetScript("OnMouseWheel", function(_, delta)
+    pop.offset = pop.offset - delta
+    renderPop()
+  end)
 
   function dd:SetValue(value)
     for _, opt in ipairs(self.options) do
