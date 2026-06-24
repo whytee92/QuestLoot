@@ -116,7 +116,11 @@ function GearView:Create(parent)
     end
   end
 
-  view.list = QRB.ResultList:Create(view, { rowHeight = 36, visibleRows = 9, rowBuilder = rowBuilder })
+  -- Liste in einen eigenen Body-Frame UNTER die Filterleiste setzen (sonst Überlappung)
+  local body = CreateFrame("Frame", nil, view)
+  body:SetPoint("TOPLEFT", 0, -64)
+  body:SetPoint("BOTTOMRIGHT", 0, 0)
+  view.list = QRB.ResultList:Create(body, { rowHeight = 36, visibleRows = 11, rowBuilder = rowBuilder })
 
   function view:Refresh()
     local flat = flatten(QRB.Database:QueryGear(self.minLevel, self.maxLevel, self.classToken, self.slot, self.minQuality or 0),

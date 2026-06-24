@@ -74,7 +74,7 @@ function QuestView:Create(parent)
 
   -- ---- Zwei Spalten: links Liste, rechts Detail ----
   local leftCol = CreateFrame("Frame", nil, view)
-  leftCol:SetPoint("TOPLEFT", 0, -60); leftCol:SetPoint("BOTTOMLEFT", 0, 0); leftCol:SetWidth(270)
+  leftCol:SetPoint("TOPLEFT", 0, -64); leftCol:SetPoint("BOTTOMLEFT", 0, 0); leftCol:SetWidth(290)
   local rightCol = CreateFrame("Frame", nil, view)
   rightCol:SetPoint("TOPLEFT", leftCol, "TOPRIGHT", 8, 0); rightCol:SetPoint("BOTTOMRIGHT", -12, 8)
   local sep = view:CreateTexture(nil, "ARTWORK")
@@ -146,7 +146,7 @@ function QuestView:Create(parent)
     end
   end
 
-  view.list = QRB.ResultList:Create(leftCol, { rowHeight = 18, visibleRows = 20, rowBuilder = rowBuilder, onSelect = true })
+  view.list = QRB.ResultList:Create(leftCol, { rowHeight = 18, visibleRows = 22, rowBuilder = rowBuilder, onSelect = true })
 
   function view:Refresh()
     local fac = self.faction
