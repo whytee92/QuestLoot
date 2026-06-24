@@ -91,8 +91,13 @@ def run(src_dir, out_dir, zones_path=RESOURCES, worldmaparea_path=WMA_RESOURCE):
         npc = r.get("id") or 0
         if q and npc and q not in quest_giver:
             quest_giver[q] = npc
-    ctempl = {r["entry"]: (r.get("name") or "")
-              for r in _rows_optional(sql, "creature_template")}
+    # creature_template nutzt großgeschriebene Spalten (Entry/Name), die Fixtures
+    # kleingeschriebene -> beide Schreibweisen akzeptieren.
+    ctempl = {}
+    for r in _rows_optional(sql, "creature_template"):
+        e = r.get("Entry", r.get("entry"))
+        if e is not None:
+            ctempl[e] = r.get("Name", r.get("name")) or ""
     cloc = {r["entry"]: r.get("name_loc3")
             for r in _rows_optional(sql, "locales_creature")}
     giver_npcs = set(quest_giver.values())
