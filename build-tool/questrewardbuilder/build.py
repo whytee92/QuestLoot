@@ -6,6 +6,15 @@ import os
 from . import sqlparse, transform, luaemit
 
 RESOURCES = os.path.join(os.path.dirname(__file__), "..", "resources", "zones.tsv")
+WMA_RESOURCE = os.path.join(os.path.dirname(__file__), "..", "resources", "worldmaparea.tsv")
+
+
+def _rows_optional(sql, table):
+    """Wie parse_rows, aber liefert [] wenn die Tabelle im Dump fehlt."""
+    try:
+        return sqlparse.parse_rows(sql, table)
+    except ValueError:
+        return []
 
 
 def _read_all_sql(src_dir):
@@ -16,7 +25,7 @@ def _read_all_sql(src_dir):
     return "\n".join(parts)
 
 
-def run(src_dir, out_dir, zones_path=RESOURCES):
+def run(src_dir, out_dir, zones_path=RESOURCES, worldmaparea_path=WMA_RESOURCE):
     sql = _read_all_sql(src_dir)
     quest_rows = sqlparse.parse_rows(sql, "quest_template")
     item_rows = {r["entry"]: r for r in sqlparse.parse_rows(sql, "item_template")}
@@ -74,6 +83,47 @@ def run(src_dir, out_dir, zones_path=RESOURCES):
     zone_names_de = {z: transform.resolve_zone_name(zones, z, "deDE")
                      for z in referenced_zones}
 
+    # --- Questgeber, Koordinaten, Vorquests ---
+    wma = transform.load_worldmaparea(worldmaparea_path)
+    quest_giver = {}
+    for r in _rows_optional(sql, "creature_questrelation"):
+        q = r.get("quest") or 0
+        npc = r.get("id") or 0
+        if q and npc and q not in quest_giver:
+            quest_giver[q] = npc
+    ctempl = {r["entry"]: (r.get("name") or "")
+              for r in _rows_optional(sql, "creature_template")}
+    cloc = {r["entry"]: r.get("name_loc3")
+            for r in _rows_optional(sql, "locales_creature")}
+    giver_npcs = set(quest_giver.values())
+    spawns = {}
+    for r in _rows_optional(sql, "creature"):
+        npc = r.get("id") or 0
+        if npc in giver_npcs:
+            spawns.setdefault(npc, []).append(
+                {"map": r.get("map") or 0, "x": r.get("position_x") or 0.0,
+                 "y": r.get("position_y") or 0.0})
+    prev_by_quest = {row["entry"]: (row.get("PrevQuestId") or 0) for row in quest_rows}
+
+    quest_detail = {}
+    giver_names_en = {}
+    giver_names_de = {}
+    for qid in quests_core:
+        giver = quest_giver.get(qid, 0)
+        prev = prev_by_quest.get(qid, 0) or 0
+        coords = None
+        if giver:
+            giver_names_en[giver] = ctempl.get(giver) or ""
+            giver_names_de[giver] = cloc.get(giver) or ctempl.get(giver) or ""
+            zone = quests_core[qid][2]      # zoneId (3. Element des Quest-Tupels)
+            bounds = wma.get(zone) if zone and zone > 0 else None
+            if bounds:
+                xy = transform.pick_spawn_coords(spawns.get(giver, []), bounds)
+                if xy:
+                    coords = (int(round(xy[0] * 10)), int(round(xy[1] * 10)))
+        quest_detail[qid] = [giver, prev, coords[0] if coords else None,
+                             coords[1] if coords else None]
+
     os.makedirs(out_dir, exist_ok=True)
     # Sprachneutrale Kerndaten: ein globaler Name. Lokalisierte Dateien:
     # sprach-suffigierte Globals, damit enUS und deDE sich nicht überschreiben.
@@ -85,6 +135,9 @@ def run(src_dir, out_dir, zones_path=RESOURCES):
     _write(out_dir, "quests_deDE.lua", "QRB_QuestNames_deDE", quest_names_de)
     _write(out_dir, "zones_enUS.lua", "QRB_ZoneNames_enUS", zone_names_en)
     _write(out_dir, "zones_deDE.lua", "QRB_ZoneNames_deDE", zone_names_de)
+    _write(out_dir, "quest_detail.lua", "QRB_QuestDetail", quest_detail)
+    _write(out_dir, "givers_enUS.lua", "QRB_GiverNames_enUS", giver_names_en)
+    _write(out_dir, "givers_deDE.lua", "QRB_GiverNames_deDE", giver_names_de)
     return {"quests": len(quests_core), "items": len(items_core)}
 
 

@@ -145,3 +145,19 @@ def test_generated_lua_is_valid(tmp_path):
     ) + "; assert(QRB_Quests[13]); assert(QRB_Items[4977]); assert(QRB_ItemNames_deDE[4977])"
     result = subprocess.run(["lua", "-e", script], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_build_writes_quest_detail_and_givers(tmp_path):
+    out = tmp_path / "data"
+    build.run(src_dir=FIX, out_dir=str(out),
+              worldmaparea_path=os.path.join(FIX, "mini_worldmaparea.tsv"))
+    for name in ("quest_detail.lua", "givers_enUS.lua", "givers_deDE.lua"):
+        assert (out / name).exists(), name
+    detail = (out / "quest_detail.lua").read_text(encoding="utf-8")
+    # Quest 13: giver 777, prev 15, coords (75.0,75.0) -> ×10 = 750
+    assert "[13]=" in detail
+    assert "777" in detail and "750" in detail
+    givers_de = (out / "givers_deDE.lua").read_text(encoding="utf-8")
+    assert "Questgeber Bob" in givers_de
+    givers_en = (out / "givers_enUS.lua").read_text(encoding="utf-8")
+    assert "Trainer Sue" in givers_en
