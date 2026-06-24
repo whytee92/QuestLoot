@@ -111,12 +111,14 @@ def load_zones(tsv_path):
     return zones
 
 
+# Generischer Fallback für nicht zugeordnete negative QuestSort-Kategorien.
+_NEG_FALLBACK = {"deDE": "Sonstige", "enUS": "Other"}
+
+
 def resolve_zone_name(zones, zone_id, locale):
     entry = zones.get(zone_id)
     if entry:
         return entry[locale]
     if zone_id < 0:
-        fallback = zones.get(-1)
-        if fallback:
-            return fallback[locale]
+        return _NEG_FALLBACK.get(locale, _NEG_FALLBACK["enUS"])
     return "Zone %d" % zone_id

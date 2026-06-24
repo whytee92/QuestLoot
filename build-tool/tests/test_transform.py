@@ -102,4 +102,14 @@ def test_resolve_zone_name_falls_back_for_unknown_id():
     zones = transform.load_zones(RES)
     assert transform.resolve_zone_name(zones, 12, "deDE") == "Wald von Elwynn"
     assert transform.resolve_zone_name(zones, 99999, "enUS") == "Zone 99999"
+    # nicht zugeordnete Negative -> generischer Fallback
     assert transform.resolve_zone_name(zones, -50, "deDE") == "Sonstige"
+    assert transform.resolve_zone_name(zones, -50, "enUS") == "Other"
+
+
+def test_resolve_zone_name_maps_questsort_categories():
+    zones = transform.load_zones(RES)
+    assert transform.resolve_zone_name(zones, -1, "deDE") == "Episch"
+    assert transform.resolve_zone_name(zones, -101, "deDE") == "Angeln"
+    assert transform.resolve_zone_name(zones, -365, "enUS") == "Ahn'Qiraj War"
+    assert transform.resolve_zone_name(zones, -264, "deDE") == "Schneiderei"
