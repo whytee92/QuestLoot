@@ -11,10 +11,9 @@ local function flatten(result, db, search)
     local items = {}
     for _, item in ipairs(grp.items) do
       if QRB.TextMatch(item.name, search) then
-        local q = item.sources[1]
-        items[#items + 1] = { kind = "item", itemId = item.itemId, quality = item.quality,
-          name = item.name, quest = q and db:QuestName(q) or "?",
-          zone = q and db:ZoneName(db.quests[q][3]) or "?" }
+        -- einzeilig; Quelle/Details stehen jetzt im rechten Panel.
+        items[#items + 1] = { kind = "item", key = item.itemId, itemId = item.itemId,
+          quality = item.quality, name = item.name, sources = item.sources }
       end
     end
     if #items > 0 then
@@ -126,49 +125,74 @@ function GearView:Create(parent)
   end
   fromBox:SetScript("OnEditFocusLost", applyLevel); toBox:SetScript("OnEditFocusLost", applyLevel)
 
-  -- ---- Ergebnisliste: zweizeilige Item-Zeilen ----
+  -- ---- Zwei Spalten: links auswählbare Liste (Stern + Icon + Name), rechts Detail ----
   local function rowBuilder(row, entry)
     if entry.kind == "header" then
+      if row.star then row.star:Hide() end
       row.icon:Hide()
       row.label:SetText("|cffffd100" .. entry.text .. "|r")
       row.label:SetJustifyV("MIDDLE")
       row:SetScript("OnEnter", nil); row:SetScript("OnLeave", nil); row:SetScript("OnClick", nil)
     else
-      row.icon:Show()
+      if not row.star then
+        local s = CreateFrame("Button", nil, row)
+        s:SetSize(14, 14); s:SetPoint("LEFT", 0, 0)
+        s.tx = s:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        s.tx:SetAllPoints(); s.tx:SetText("*")
+        row.star = s
+      end
+      row.star:Show()
+      local fav = QRB.Database:IsFavorite(entry.itemId)
+      row.star.tx:SetTextColor(fav and 1 or 0.4, fav and 0.82 or 0.4, fav and 0 or 0.4)
+      row.star:SetScript("OnClick", function() QRB.Database:ToggleFavorite(entry.itemId); view:Refresh() end)
+      row.icon:ClearAllPoints(); row.icon:SetPoint("LEFT", row.star, "RIGHT", 4, 0); row.icon:Show()
       row.icon:SetTexture(GetItemIcon(entry.itemId) or 134400)
       local c = QRB.QUALITY_COLOR[entry.quality] or { 1, 1, 1 }
       local hex = string.format("%02x%02x%02x", math.floor(c[1]*255+0.5), math.floor(c[2]*255+0.5), math.floor(c[3]*255+0.5))
-      local sub = "|cff808080" .. L.SRC_QUEST .. " " .. entry.quest .. "   " .. L.SRC_ZONE .. " " .. entry.zone .. "|r"
-      row.label:SetJustifyV("TOP")
-      if row.label.SetMaxLines then row.label:SetMaxLines(2) end
-      row.label:SetText("|cff" .. hex .. entry.name .. "|r\n" .. sub)
-      QRB.Tooltip:Attach(row, entry.itemId, L.SRC_QUEST .. " " .. entry.quest .. " (" .. entry.zone .. ")")
+      row.label:SetJustifyV("MIDDLE")
+      row.label:SetText("|cff" .. hex .. entry.name .. "|r")
+      row:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetItemByID(entry.itemId); GameTooltip:Show()
+      end)
+      row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+      row:SetScript("OnClick", function()
+        view.list:SetSelected(entry.itemId); view._selected = entry.itemId
+        view.detail:Render(entry.itemId, entry.sources)
+      end)
     end
   end
 
-  -- Trennlinie zwischen Filterbereich und Ergebnisliste
+  -- Trennlinie zwischen Filterbereich und Ergebnisbereich
   local fdiv = view:CreateTexture(nil, "ARTWORK")
   fdiv:SetColorTexture(0.3, 0.26, 0.16, 0.7); fdiv:SetHeight(1)
   fdiv:SetPoint("TOPLEFT", 12, -88); fdiv:SetPoint("TOPRIGHT", -12, -88)
 
-  -- Liste in einen eigenen Body-Frame UNTER die Filterleiste setzen (sonst Überlappung)
   local body = CreateFrame("Frame", nil, view)
-  body:SetPoint("TOPLEFT", 0, -90)
-  body:SetPoint("BOTTOMRIGHT", 0, 0)
-  view.list = QRB.ResultList:Create(body, { rowHeight = 36, visibleRows = 10, rowBuilder = rowBuilder })
+  body:SetPoint("TOPLEFT", 0, -90); body:SetPoint("BOTTOMRIGHT", 0, 0)
+  local leftCol = CreateFrame("Frame", nil, body)
+  leftCol:SetPoint("TOPLEFT", 0, 0); leftCol:SetPoint("BOTTOMLEFT", 0, 0); leftCol:SetWidth(300)
+  local rightCol = CreateFrame("Frame", nil, body)
+  rightCol:SetPoint("TOPLEFT", leftCol, "TOPRIGHT", 8, -6); rightCol:SetPoint("BOTTOMRIGHT", -12, 8)
+  local sep = body:CreateTexture(nil, "ARTWORK"); sep:SetColorTexture(0.3, 0.26, 0.16, 0.8); sep:SetWidth(1)
+  sep:SetPoint("TOPLEFT", leftCol, "TOPRIGHT", 0, 0); sep:SetPoint("BOTTOMLEFT", leftCol, "BOTTOMRIGHT", 0, 8)
+  view.detail = QRB.DetailPanel:Create(rightCol); view.detail:SetAllPoints()
+  view.list = QRB.ResultList:Create(leftCol, { rowHeight = 18, visibleRows = 22, rowBuilder = rowBuilder, onSelect = true })
 
-  -- Hinweis bei 0 Treffern, damit eine leere Liste nicht "kaputt" aussieht
-  view.emptyMsg = body:CreateFontString(nil, "OVERLAY", "GameFontDisable")
-  view.emptyMsg:SetPoint("TOP", 0, -50)
-  view.emptyMsg:SetText(L.NO_RESULTS)
-  view.emptyMsg:Hide()
+  view.emptyMsg = leftCol:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+  view.emptyMsg:SetPoint("TOP", 0, -20); view.emptyMsg:SetText(L.NO_RESULTS); view.emptyMsg:Hide()
 
   function view:Refresh()
     local flat = flatten(QRB.Database:QueryGear(self.minLevel, self.maxLevel, self.classToken,
       self.slot, self.qualityFilter or 0, self.armorType, self.weaponType), QRB.Database, self.search)
     self.list:SetData(flat)
     self.count:SetText(string.format(L.COUNT_REWARDS, flat.count))
-    if flat.count == 0 then self.emptyMsg:Show() else self.emptyMsg:Hide() end
+    self.emptyMsg:SetShown(flat.count == 0)
+    -- Auswahl/Detail prüfen: gewähltes Item nicht mehr sichtbar -> Detail leeren
+    local stillThere = false
+    if self._selected then
+      for _, e in ipairs(flat) do if e.kind == "item" and e.itemId == self._selected then stillThere = true; break end end
+    end
+    if not stillThere then self._selected = nil; self.list:SetSelected(nil); self.detail:Render(nil) end
   end
 
   function view:ResetFilters()
