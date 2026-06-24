@@ -3,110 +3,195 @@ local QRB = QuestRewardBrowser
 local QuestView = {}
 QRB.QuestView = QuestView
 
-local function flatten(result, db)
-  local flat = {}
-  for _, grp in ipairs(result.groups) do
-    table.insert(flat, { kind = "header", text = grp.name })
+-- Flache, gruppierte Questliste (nach Suche gefiltert). flat.count = Anzahl Quests.
+local function flatten(groups, db, search)
+  local flat, count = {}, 0
+  for _, grp in ipairs(groups) do
+    local quests = {}
     for _, q in ipairs(grp.quests) do
-      table.insert(flat, { kind = "quest", name = q.name, level = q.level,
-        rewardItems = q.rewardItems })
+      if QRB.TextMatch(q.name, search) then quests[#quests + 1] = q end
+    end
+    if #quests > 0 then
+      flat[#flat + 1] = { kind = "header", text = grp.name }
+      for _, q in ipairs(quests) do
+        flat[#flat + 1] = { kind = "quest", key = q.questId, name = q.name, level = q.level,
+          rewardItems = q.rewardItems, zoneName = grp.name }
+        count = count + 1
+      end
     end
   end
+  flat.count = count
   return flat
 end
 
 function QuestView:Create(parent)
+  local L = QRB.L
   local view = CreateFrame("Frame", nil, parent)
-  view:SetPoint("TOPLEFT", 0, -52)
+  view:SetPoint("TOPLEFT", 0, -60)
   view:SetPoint("BOTTOMRIGHT", 0, 0)
-  view.minLevel, view.maxLevel, view.faction, view.zoneId = 1, 60, "B", nil
+  view.minLevel, view.maxLevel, view.faction, view.zoneId, view.search = 1, 60, "auto", nil, ""
+  view._lastFac = "A"
 
-  -- Filterleiste oben
+  -- ---- Filterleiste ----
   local bar = CreateFrame("Frame", nil, view)
-  bar:SetPoint("TOPLEFT", 8, -6)
-  bar:SetPoint("TOPRIGHT", -8, -6)
-  bar:SetHeight(44)
+  bar:SetPoint("TOPLEFT", 12, -6); bar:SetPoint("TOPRIGHT", -12, -6); bar:SetHeight(54)
 
-  local fromBox = QRB.Widgets.CreateLevelBox(bar, 30)
-  fromBox:SetPoint("TOPLEFT", 6, 0)
-  local dash = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  dash:SetText("-"); dash:SetPoint("LEFT", fromBox, "RIGHT", 4, 0)
-  local toBox = QRB.Widgets.CreateLevelBox(bar, 30)
-  toBox:SetPoint("LEFT", dash, "RIGHT", 4, 0)
-  local lvlLabel = bar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  lvlLabel:SetText("Level"); lvlLabel:SetPoint("LEFT", toBox, "RIGHT", 6, 0)
+  local function label(text, anchor, x)
+    local fs = bar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    fs:SetText(text)
+    if anchor then fs:SetPoint("LEFT", anchor, "RIGHT", x or 10, 0) else fs:SetPoint("TOPLEFT", 0, 0) end
+    return fs
+  end
 
-  local facDD = QRB.Widgets.CreateDropdown(bar, 90, function(v) view.faction = v; view:Refresh() end)
-  facDD:SetPoint("LEFT", lvlLabel, "RIGHT", 10, 0)
-  facDD:SetOptions({
-    { value = "auto", text = "Auto" }, { value = "A", text = "Alliance" },
-    { value = "H", text = "Horde" },   { value = "B", text = "Both" },
-  })
+  local lvlLbl = label(L.LBL_LEVEL)
+  local fromBox = QRB.Widgets.CreateLevelBox(bar, 30); fromBox:SetPoint("LEFT", lvlLbl, "RIGHT", 6, 0)
+  local toLbl = label(L.LBL_TO, fromBox, 6)
+  local toBox = QRB.Widgets.CreateLevelBox(bar, 30); toBox:SetPoint("LEFT", toLbl, "RIGHT", 6, 0)
 
+  local facLbl = label(L.LBL_FACTION, toBox, 12)
+  local facDD = QRB.Widgets.CreateDropdown(bar, 96, function(v) view.faction = v; view:Refresh() end)
+  facDD:SetPoint("LEFT", facLbl, "RIGHT", 6, 0)
+  facDD:SetOptions({ { value = "auto", text = L.FAC_AUTO }, { value = "A", text = L.FAC_ALLIANCE },
+    { value = "H", text = L.FAC_HORDE }, { value = "B", text = L.FAC_BOTH } })
+
+  local zoneLbl = label(L.LBL_ZONE, facDD, 10)
   local zoneDD = QRB.Widgets.CreateDropdown(bar, 150, function(v) view.zoneId = v; view:Refresh() end)
-  zoneDD:SetPoint("LEFT", facDD, "RIGHT", 6, 0)
+  zoneDD:SetPoint("LEFT", zoneLbl, "RIGHT", 6, 0)
   view._zoneDD = zoneDD
 
-  local function applyLevel()
-    view.minLevel, view.maxLevel = QRB.Widgets.ParseRange(
-      fromBox:GetText(), toBox:GetText(), view.minLevel, view.maxLevel)
-    fromBox:SetText(tostring(view.minLevel)); toBox:SetText(tostring(view.maxLevel))
-    view:Refresh()
+  view.count = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  view.count:SetPoint("RIGHT", bar, "RIGHT", 0, 0); view.count:SetTextColor(0.78, 0.66, 0.41)
+
+  local searchLbl = bar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  searchLbl:SetText(L.LBL_SEARCH); searchLbl:SetPoint("TOPLEFT", lvlLbl, "BOTTOMLEFT", 0, -10)
+  local search = CreateFrame("EditBox", nil, bar, "InputBoxTemplate")
+  search:SetSize(150, 20); search:SetAutoFocus(false); search:SetPoint("LEFT", searchLbl, "RIGHT", 8, 0)
+  search:SetScript("OnTextChanged", function(self) view.search = self:GetText(); view:Refresh() end)
+  search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+  local reset = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
+  reset:SetSize(130, 20); reset:SetText(L.RESET); reset:SetPoint("LEFT", search, "RIGHT", 12, 0)
+  reset:SetScript("OnClick", function() view:ResetFilters() end)
+
+  -- ---- Zwei Spalten: links Liste, rechts Detail ----
+  local leftCol = CreateFrame("Frame", nil, view)
+  leftCol:SetPoint("TOPLEFT", 0, -60); leftCol:SetPoint("BOTTOMLEFT", 0, 0); leftCol:SetWidth(270)
+  local rightCol = CreateFrame("Frame", nil, view)
+  rightCol:SetPoint("TOPLEFT", leftCol, "TOPRIGHT", 8, 0); rightCol:SetPoint("BOTTOMRIGHT", -12, 8)
+  local sep = view:CreateTexture(nil, "ARTWORK")
+  sep:SetColorTexture(0.3, 0.26, 0.16, 0.8); sep:SetWidth(1)
+  sep:SetPoint("TOPLEFT", leftCol, "TOPRIGHT", 0, 0); sep:SetPoint("BOTTOMLEFT", leftCol, "BOTTOMRIGHT", 0, 8)
+
+  -- Detail-Panel
+  local detail = CreateFrame("Frame", nil, rightCol)
+  detail:SetAllPoints()
+  detail.title = detail:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  detail.title:SetPoint("TOPLEFT", 6, -6); detail.title:SetPoint("RIGHT", -6, 0)
+  detail.title:SetJustifyH("LEFT"); detail.title:SetTextColor(1, 0.82, 0)
+  detail.info = detail:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  detail.info:SetPoint("TOPLEFT", detail.title, "BOTTOMLEFT", 0, -6); detail.info:SetJustifyH("LEFT")
+  detail.rewardsLbl = detail:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  detail.rewardsLbl:SetPoint("TOPLEFT", detail.info, "BOTTOMLEFT", 0, -12); detail.rewardsLbl:SetTextColor(0.78, 0.66, 0.41)
+  detail.hint = detail:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+  detail.hint:SetPoint("TOPLEFT", 10, -20); detail.hint:SetPoint("RIGHT", -10, 0); detail.hint:SetJustifyH("LEFT")
+  detail.hint:SetText(L.DETAIL_HINT)
+  detail.rewardRows = {}
+  for i = 1, 6 do
+    local r = CreateFrame("Button", nil, detail)
+    r:SetHeight(26); r:SetPoint("TOPLEFT", detail.rewardsLbl, "BOTTOMLEFT", 0, -4 - (i - 1) * 28)
+    r:SetPoint("RIGHT", detail, "RIGHT", -6, 0)
+    r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(24, 24); r.icon:SetPoint("LEFT", 0, 0)
+    r.label = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    r.label:SetPoint("LEFT", r.icon, "RIGHT", 6, 0); r.label:SetPoint("RIGHT", -4, 0); r.label:SetJustifyH("LEFT")
+    r:Hide(); detail.rewardRows[i] = r
   end
-  fromBox:SetScript("OnEditFocusLost", applyLevel)
-  toBox:SetScript("OnEditFocusLost", applyLevel)
-  view._fromBox, view._toBox, view._facDD = fromBox, toBox, facDD
+  view.detail = detail
+
+  local function showDetail(entry)
+    if not entry then
+      detail.title:SetText(""); detail.info:SetText(""); detail.rewardsLbl:SetText("")
+      for _, r in ipairs(detail.rewardRows) do r:Hide() end
+      detail.hint:Show(); return
+    end
+    detail.hint:Hide()
+    detail.title:SetText(entry.name)
+    local fac = view._lastFac
+    local facText = (fac == "H" and L.FAC_HORDE) or (fac == "A" and L.FAC_ALLIANCE) or L.FAC_BOTH
+    detail.info:SetText(L.DETAIL_LEVEL .. ": " .. entry.level .. "   " .. L.DETAIL_FACTION .. ": " .. facText
+      .. "   " .. L.DETAIL_ZONE .. ": " .. entry.zoneName)
+    detail.rewardsLbl:SetText(L.DETAIL_REWARDS)
+    for i, r in ipairs(detail.rewardRows) do
+      local itemId = entry.rewardItems[i]
+      if itemId then
+        r.icon:SetTexture(GetItemIcon(itemId) or 134400)
+        local it = QRB.Database.items[itemId]
+        local c = it and QRB.QUALITY_COLOR[it[1]] or { 1, 1, 1 }
+        local hex = string.format("%02x%02x%02x", math.floor(c[1]*255+0.5), math.floor(c[2]*255+0.5), math.floor(c[3]*255+0.5))
+        r.label:SetText("|cff" .. hex .. QRB.Database:ItemName(itemId) .. "|r")
+        QRB.Tooltip:Attach(r, itemId, nil)
+        r:Show()
+      else r:Hide() end
+    end
+  end
 
   local function rowBuilder(row, entry)
     if entry.kind == "header" then
-      row.icon:Hide()
-      row.label:SetText("|cffffd100" .. entry.text .. "|r")
-      row:SetScript("OnEnter", nil); row:SetScript("OnLeave", nil)
-      row:SetScript("OnClick", nil)
+      row.icon:Hide(); row.label:SetText("|cffffd100" .. entry.text .. "|r")
+      row:SetScript("OnClick", nil); row:SetScript("OnEnter", nil); row:SetScript("OnLeave", nil)
     else
       row.icon:Hide()
-      local first = entry.rewardItems[1]
       row.label:SetText(entry.name .. "  |cff808080(" .. entry.level .. ")|r")
-      if first then QRB.Tooltip:Attach(row, first, nil) end
+      row:SetScript("OnClick", function()
+        view.list:SetSelected(entry.key); view._selected = entry; showDetail(entry)
+      end)
     end
   end
 
-  view.list = QRB.ResultList:Create(view, rowBuilder)
+  view.list = QRB.ResultList:Create(leftCol, { rowHeight = 18, visibleRows = 20, rowBuilder = rowBuilder, onSelect = true })
 
   function view:Refresh()
     local fac = self.faction
-    if fac == "auto" then
-      fac = (UnitFactionGroup("player") == "Horde") and "H" or "A"
-    end
-    -- immer ALLE Gebiete abfragen (zoneId=nil), damit das Dropdown vollständig bleibt
+    if fac == "auto" then fac = (UnitFactionGroup("player") == "Horde") and "H" or "A" end
+    self._lastFac = fac
     local res = QRB.Database:QueryQuests(self.minLevel, self.maxLevel, fac, nil)
-    local opts = { { value = nil, text = "All zones" } }
-    for _, z in ipairs(res.zones) do opts[#opts + 1] = { value = z.zoneId, text = z.name } end
+    -- Gebiets-Dropdown: nur echte Zonen (positive IDs), keine Klassen-/Berufskategorien
+    local opts = { { value = nil, text = L.OPT_ALL_ZONES } }
+    for _, z in ipairs(res.zones) do if z.zoneId > 0 then opts[#opts + 1] = { value = z.zoneId, text = z.name } end end
     self._zoneDD:SetOptions(opts)
-    if not (self.zoneId and self._zoneDD:SetValue(self.zoneId)) then
-      self.zoneId = nil
-      self._zoneDD:SetValue(nil)
-    end
-    -- Anzeige ggf. auf gewähltes Gebiet einschränken
+    if not (self.zoneId and self._zoneDD:SetValue(self.zoneId)) then self.zoneId = nil; self._zoneDD:SetValue(nil) end
     local groups = res.groups
     if self.zoneId ~= nil then
-      local filtered = {}
-      for _, g in ipairs(groups) do
-        if g.zoneId == self.zoneId then filtered[#filtered + 1] = g end
-      end
-      groups = filtered
+      local f = {}; for _, g in ipairs(groups) do if g.zoneId == self.zoneId then f[#f + 1] = g end end; groups = f
     end
-    self.list:SetData(flatten({ groups = groups }, QRB.Database))
+    local flat = flatten(groups, QRB.Database, self.search)
+    self.list:SetData(flat)
+    self.count:SetText(string.format(L.COUNT_QUESTS, flat.count))
+    -- Auswahl zurücksetzen, wenn die gewählte Quest nicht mehr sichtbar ist
+    if self._selected then
+      local stillThere = false
+      for _, e in ipairs(flat) do if e.kind == "quest" and e.key == self._selected.key then stillThere = true; break end end
+      if not stillThere then self._selected = nil; self.list:SetSelected(nil); showDetail(nil) end
+    else
+      showDetail(nil)
+    end
   end
 
-  local lvl = UnitLevel and UnitLevel("player") or 1
-  view.minLevel = math.max(1, lvl - 2)
-  view.maxLevel = lvl + 3
-  view.faction = "auto"
-  view.zoneId = nil
-  view._facDD:SetValue("auto")
-  view._fromBox:SetText(tostring(view.minLevel))
-  view._toBox:SetText(tostring(view.maxLevel))
+  function view:ResetFilters()
+    local lvl = UnitLevel and UnitLevel("player") or 1
+    self.minLevel = math.max(1, lvl - 2); self.maxLevel = lvl + 3
+    self.faction = "auto"; self.zoneId = nil; self.search = ""; self._selected = nil
+    facDD:SetValue("auto"); fromBox:SetText(tostring(self.minLevel)); toBox:SetText(tostring(self.maxLevel)); search:SetText("")
+    self:Refresh()
+  end
 
+  local function applyLevel()
+    view.minLevel, view.maxLevel = QRB.Widgets.ParseRange(fromBox:GetText(), toBox:GetText(), view.minLevel, view.maxLevel)
+    fromBox:SetText(tostring(view.minLevel)); toBox:SetText(tostring(view.maxLevel)); view:Refresh()
+  end
+  fromBox:SetScript("OnEditFocusLost", applyLevel); toBox:SetScript("OnEditFocusLost", applyLevel)
+
+  -- Defaults
+  local lvl = UnitLevel and UnitLevel("player") or 1
+  view.minLevel = math.max(1, lvl - 2); view.maxLevel = lvl + 3; view.faction = "auto"
+  facDD:SetValue("auto"); fromBox:SetText(tostring(view.minLevel)); toBox:SetText(tostring(view.maxLevel))
   return view
 end
