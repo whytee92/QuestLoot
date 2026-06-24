@@ -138,3 +138,39 @@ def test_resolve_zone_name_maps_questsort_categories():
     assert transform.resolve_zone_name(zones, -101, "deDE") == "Angeln"
     assert transform.resolve_zone_name(zones, -365, "enUS") == "Ahn'Qiraj War"
     assert transform.resolve_zone_name(zones, -264, "deDE") == "Schneiderei"
+
+
+def test_world_to_zone_basic():
+    b = {"left": 100.0, "right": 0.0, "top": 200.0, "bottom": 0.0, "map": 0}
+    zx, zy = transform.world_to_zone(50.0, 25.0, b)
+    assert round(zx, 1) == 75.0
+    assert round(zy, 1) == 75.0
+
+
+def test_world_to_zone_degenerate_returns_none():
+    assert transform.world_to_zone(1, 1, {"left": 5, "right": 5, "top": 9, "bottom": 0}) is None
+
+
+def test_load_worldmaparea(tmp_path):
+    p = tmp_path / "wma.tsv"
+    p.write_text("12\t0\t-9000\t-10000\t-7000\t-8000\n14\t1\t100\t0\t200\t0\n", encoding="utf-8")
+    wma = transform.load_worldmaparea(str(p))
+    assert wma[12]["map"] == 0
+    assert wma[12]["left"] == -9000.0
+    assert wma[14]["bottom"] == 0.0
+
+
+def test_pick_spawn_coords_chooses_in_bounds():
+    bounds = {"left": 100.0, "right": 0.0, "top": 200.0, "bottom": 0.0, "map": 0}
+    spawns = [
+        {"map": 1, "x": 50.0, "y": 25.0},
+        {"map": 0, "x": 9999.0, "y": 9999.0},
+        {"map": 0, "x": 50.0, "y": 25.0},
+    ]
+    assert transform.pick_spawn_coords(spawns, bounds) == (75.0, 75.0)
+
+
+def test_pick_spawn_coords_none_when_no_match():
+    bounds = {"left": 100.0, "right": 0.0, "top": 200.0, "bottom": 0.0, "map": 0}
+    assert transform.pick_spawn_coords([{"map": 0, "x": 9999.0, "y": 9999.0}], bounds) is None
+    assert transform.pick_spawn_coords([], bounds) is None

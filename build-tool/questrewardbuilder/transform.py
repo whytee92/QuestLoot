@@ -139,3 +139,48 @@ def resolve_zone_name(zones, zone_id, locale):
     if zone_id < 0:
         return _NEG_FALLBACK.get(locale, _NEG_FALLBACK["enUS"])
     return "Zone %d" % zone_id
+
+
+def load_worldmaparea(tsv_path):
+    wma = {}
+    with open(tsv_path, encoding="utf-8") as handle:
+        for line in handle:
+            line = line.rstrip("\n")
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split("\t")
+            if len(parts) < 6:
+                continue
+            area = int(parts[0])
+            wma[area] = {"map": int(parts[1]), "left": float(parts[2]),
+                         "right": float(parts[3]), "top": float(parts[4]),
+                         "bottom": float(parts[5])}
+    return wma
+
+
+# Welt- -> Zonenkoordinaten (0..100) nach WoW-Konvention (WorldMapArea):
+# loc_left/right = Welt-Y-Grenzen, loc_top/bottom = Welt-X-Grenzen.
+def world_to_zone(world_x, world_y, bounds):
+    width = bounds["left"] - bounds["right"]
+    height = bounds["top"] - bounds["bottom"]
+    if width == 0 or height == 0:
+        return None
+    zx = (bounds["left"] - world_y) / width * 100.0
+    zy = (bounds["top"] - world_x) / height * 100.0
+    return zx, zy
+
+
+def pick_spawn_coords(spawns, bounds):
+    """Liefert (zx, zy) gerundet auf 1 Nachkommastelle fuer den ersten Spawn,
+    der auf dem Kontinent der Zone liegt und dessen Zonenkoordinaten in [0,100]
+    fallen. Sonst None."""
+    for sp in spawns:
+        if sp.get("map") != bounds["map"]:
+            continue
+        zc = world_to_zone(sp["x"], sp["y"], bounds)
+        if zc is None:
+            continue
+        zx, zy = zc
+        if 0.0 <= zx <= 100.0 and 0.0 <= zy <= 100.0:
+            return (round(zx, 1), round(zy, 1))
+    return None
