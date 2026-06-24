@@ -24,4 +24,5 @@ src\Widgets.lua
 src\MainFrame.lua
 src\GearView.lua
 src\QuestView.lua
+src\Minimap.lua
 src\Main.lua

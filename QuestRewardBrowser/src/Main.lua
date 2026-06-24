@@ -2,8 +2,10 @@ QuestRewardBrowser = QuestRewardBrowser or {}
 local QRB = QuestRewardBrowser
 
 local function OnLogin()
+  QuestRewardBrowserDB = QuestRewardBrowserDB or {}
   QRB.Database:Init()
   QRB.MainFrame:Create()
+  QRB.Minimap:Create()
 end
 
 local loader = CreateFrame("Frame")

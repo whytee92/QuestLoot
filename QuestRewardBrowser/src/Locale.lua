@@ -13,6 +13,7 @@ local EN = {
   DETAIL_LEVEL = "Level", DETAIL_FACTION = "Faction", DETAIL_ZONE = "Zone",
   DETAIL_REWARDS = "Rewards:", DETAIL_HINT = "Select a quest on the left to see its rewards.",
   SRC_QUEST = "Quest:", SRC_ZONE = "Zone:",
+  MINIMAP_HINT = "Click: open/close   ·   Drag: move",
 }
 local DE = {
   TITLE = "Quest-Belohnungen",
@@ -26,6 +27,7 @@ local DE = {
   DETAIL_LEVEL = "Level", DETAIL_FACTION = "Fraktion", DETAIL_ZONE = "Gebiet",
   DETAIL_REWARDS = "Belohnungen:", DETAIL_HINT = "Wähle links eine Quest aus, um Belohnungen zu sehen.",
   SRC_QUEST = "Quest:", SRC_ZONE = "Gebiet:",
+  MINIMAP_HINT = "Klick: öffnen/schließen   ·   Ziehen: verschieben",
 }
 
 local SLOT_EN = {
