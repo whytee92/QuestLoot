@@ -66,9 +66,9 @@ function GearView:Create(parent)
   classDD:SetOptions(classOpts)
 
   local qLbl = label(L.LBL_QUALITY, classDD, 10)
-  local qualDD = QRB.Widgets.CreateDropdown(bar, 120, function(v) view.minQuality = v; view:Refresh() end)
+  local qualDD = QRB.Widgets.CreateDropdown(bar, 120, function(v) view.qualityFilter = v; view:Refresh() end)
   qualDD:SetPoint("LEFT", qLbl, "RIGHT", 6, 0)
-  -- Echte WoW-Qualitätsnamen, in Qualitätsfarbe. Filter ist "ab dieser Qualität".
+  -- Echte WoW-Qualitätsnamen, in Qualitätsfarbe. Filter ist EXAKT diese Qualität (0 = alle).
   local qualOpts = { { value = 0, text = L.OPT_ANY_QUALITY } }
   for _, q in ipairs({ 1, 2, 3, 4, 5 }) do
     local c = QRB.QUALITY_COLOR[q] or { 1, 1, 1 }
@@ -140,7 +140,7 @@ function GearView:Create(parent)
   view.emptyMsg:Hide()
 
   function view:Refresh()
-    local flat = flatten(QRB.Database:QueryGear(self.minLevel, self.maxLevel, self.classToken, self.slot, self.minQuality or 0),
+    local flat = flatten(QRB.Database:QueryGear(self.minLevel, self.maxLevel, self.classToken, self.slot, self.qualityFilter or 0),
       QRB.Database, self.search)
     self.list:SetData(flat)
     self.count:SetText(string.format(L.COUNT_REWARDS, flat.count))
@@ -150,7 +150,7 @@ function GearView:Create(parent)
   function view:ResetFilters()
     local lvl = UnitLevel and UnitLevel("player") or 1
     self.minLevel = math.max(1, lvl - 2); self.maxLevel = lvl + 3
-    self.slot = nil; self.minQuality = 0; self.search = ""
+    self.slot = nil; self.qualityFilter = 0; self.search = ""
     local _, own = UnitClass("player"); self.classToken = own or "WARRIOR"
     slotDD:SetValue(nil); qualDD:SetValue(0); classDD:SetValue(self.classToken)
     fromBox:SetText(tostring(self.minLevel)); toBox:SetText(tostring(self.maxLevel)); search:SetText("")
@@ -159,7 +159,7 @@ function GearView:Create(parent)
 
   -- Defaults: Auto-Range + eigene Klasse
   local lvl = UnitLevel and UnitLevel("player") or 1
-  view.minLevel = math.max(1, lvl - 2); view.maxLevel = lvl + 3; view.minQuality = 0
+  view.minLevel = math.max(1, lvl - 2); view.maxLevel = lvl + 3; view.qualityFilter = 0
   local _, own = UnitClass("player"); view.classToken = own or "WARRIOR"
   classDD:SetValue(view.classToken); fromBox:SetText(tostring(view.minLevel)); toBox:SetText(tostring(view.maxLevel))
   return view

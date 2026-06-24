@@ -123,12 +123,13 @@ function DB:_slotIndex(slot)
 end
 
 -- Liefert { groups = { {slot, label, items={ {itemId, quality, itemLevel, name, sources} } } } }
-function DB:QueryGear(minLevel, maxLevel, classToken, slotFilter, minQuality)
-  minQuality = minQuality or 0
+-- qualityFilter: 0 = alle Qualitäten, sonst EXAKT diese Qualität.
+function DB:QueryGear(minLevel, maxLevel, classToken, slotFilter, qualityFilter)
+  qualityFilter = qualityFilter or 0
   local bySlot = {}
   for itemId, it in pairs(self.items) do
     local quality, itemLevel, _, slot = it[1], it[2], it[3], it[4]
-    if slot and quality >= minQuality
+    if slot and (qualityFilter == 0 or quality == qualityFilter)
         and (slotFilter == nil or slot == slotFilter)
         and QRB.canUse({ classMask = it[5], armorType = it[6] }, classToken) then
       local sources = self:_itemInRange(itemId, minLevel, maxLevel)

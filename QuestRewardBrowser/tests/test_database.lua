@@ -84,13 +84,22 @@ H.test("query gear slot filter", function()
   H.eq(res.groups[1].items[1].itemId, 1234)
 end)
 
-H.test("query gear quality floor", function()
-  local QRB = load_db()
-  -- Mindestqualität 3 (blau) -> nur 4977 (Qualität 3) bleibt
-  local res = QRB.Database:QueryGear(20, 25, "WARRIOR", nil, 3)
+local function gearCount(res)
   local count = 0
   for _, grp in ipairs(res.groups) do count = count + #grp.items end
-  H.eq(count, 1)
+  return count
+end
+
+H.test("query gear exact quality filter", function()
+  local QRB = load_db()
+  -- exakt Qualität 2 -> 1234 + 6000 (beide q2), NICHT 4977 (q3)
+  H.eq(gearCount(QRB.Database:QueryGear(20, 25, "WARRIOR", nil, 2)), 2)
+  -- exakt Qualität 3 -> nur 4977
+  H.eq(gearCount(QRB.Database:QueryGear(20, 25, "WARRIOR", nil, 3)), 1)
+  -- exakt Qualität 4 -> keins in Range
+  H.eq(gearCount(QRB.Database:QueryGear(20, 25, "WARRIOR", nil, 4)), 0)
+  -- 0 = alle -> alle 3 in Range
+  H.eq(gearCount(QRB.Database:QueryGear(20, 25, "WARRIOR", nil, 0)), 3)
 end)
 
 H.test("query gear excludes unusable armor type", function()
