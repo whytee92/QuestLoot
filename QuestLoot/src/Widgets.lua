@@ -138,7 +138,9 @@ function W.EnsureStar(row, onClick, tooltip)
     s.tex = s:CreateTexture(nil, "OVERLAY")
     s.tex:SetAllPoints()
     -- ReputationStar ist im Classic-Era-Client vorhanden (FavoritesIcon ist retail-only).
+    -- Die Textur ist ein 2x2-Raster aus 4 Sternen -> oberen-linken Stern ausschneiden.
     s.tex:SetTexture("Interface/Common/ReputationStar")
+    s.tex:SetTexCoord(0, 0.5, 0, 0.5)
     s:SetScript("OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
       GameTooltip:SetText(tooltip, 1, 1, 1); GameTooltip:Show()

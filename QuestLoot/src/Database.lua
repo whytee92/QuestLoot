@@ -40,6 +40,13 @@ function DB:ItemName(itemId)
   return self.itemNames[itemId] or ("Item " .. itemId)
 end
 
+-- Liefert itemLevel, reqLevel aus den Kerndaten (it = {quality,itemLevel,reqLevel,...}).
+function DB:ItemLevels(itemId)
+  local it = self.items[itemId]
+  if not it then return nil, nil end
+  return it[2], it[3]
+end
+
 function DB:QuestName(questId)
   return self.questNames[questId] or ("Quest " .. questId)
 end
