@@ -51,14 +51,14 @@ function GearView:Create(parent)
   local toBox = QRB.Widgets.CreateLevelBox(bar, 30); toBox:SetPoint("LEFT", toLbl, "RIGHT", 6, 0)
 
   local slotLbl = label(L.LBL_SLOT, toBox, 12)
-  local slotDD = QRB.Widgets.CreateDropdown(bar, 104, function(v) view.slot = v; view:Refresh() end)
+  local slotDD = QRB.Widgets.CreateDropdown(bar, 116, function(v) view.slot = v; view:Refresh() end)
   slotDD:SetPoint("LEFT", slotLbl, "RIGHT", 6, 0)
   local slotOpts = { { value = nil, text = L.OPT_ALL_SLOTS } }
   for _, s in ipairs(QRB.SLOT_ORDER) do slotOpts[#slotOpts + 1] = { value = s, text = QRB.SLOT_LABEL[s] or s } end
   slotDD:SetOptions(slotOpts); slotDD:SetValue(nil)
 
   local clsLbl = label(L.LBL_CLASS, slotDD, 10)
-  local classDD = QRB.Widgets.CreateDropdown(bar, 96, function(v) view.classToken = v; view:Refresh() end)
+  local classDD = QRB.Widgets.CreateDropdown(bar, 116, function(v) view.classToken = v; view:Refresh() end)
   classDD:SetPoint("LEFT", clsLbl, "RIGHT", 6, 0)
   local CLASS_LIST = { "WARRIOR","PALADIN","HUNTER","ROGUE","PRIEST","SHAMAN","MAGE","WARLOCK","DRUID" }
   local classOpts = {}
@@ -66,7 +66,7 @@ function GearView:Create(parent)
   classDD:SetOptions(classOpts)
 
   local qLbl = label(L.LBL_QUALITY, classDD, 10)
-  local qualDD = QRB.Widgets.CreateDropdown(bar, 96, function(v) view.minQuality = v; view:Refresh() end)
+  local qualDD = QRB.Widgets.CreateDropdown(bar, 120, function(v) view.minQuality = v; view:Refresh() end)
   qualDD:SetPoint("LEFT", qLbl, "RIGHT", 6, 0)
   qualDD:SetOptions({ { value = 0, text = L.OPT_ANY_QUALITY }, { value = 2, text = L.QUAL_UNCOMMON },
     { value = 3, text = L.QUAL_RARE }, { value = 4, text = L.QUAL_EPIC } })
@@ -115,6 +115,11 @@ function GearView:Create(parent)
       QRB.Tooltip:Attach(row, entry.itemId, L.SRC_QUEST .. " " .. entry.quest .. " (" .. entry.zone .. ")")
     end
   end
+
+  -- Trennlinie zwischen Filterbereich und Ergebnisliste
+  local fdiv = view:CreateTexture(nil, "ARTWORK")
+  fdiv:SetColorTexture(0.3, 0.26, 0.16, 0.7); fdiv:SetHeight(1)
+  fdiv:SetPoint("TOPLEFT", 12, -61); fdiv:SetPoint("TOPRIGHT", -12, -61)
 
   -- Liste in einen eigenen Body-Frame UNTER die Filterleiste setzen (sonst Überlappung)
   local body = CreateFrame("Frame", nil, view)

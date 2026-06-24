@@ -72,6 +72,11 @@ function QuestView:Create(parent)
   reset:SetSize(130, 20); reset:SetText(L.RESET); reset:SetPoint("LEFT", search, "RIGHT", 12, 0)
   reset:SetScript("OnClick", function() view:ResetFilters() end)
 
+  -- Trennlinie zwischen Filterbereich und Ergebnisbereich
+  local fdiv = view:CreateTexture(nil, "ARTWORK")
+  fdiv:SetColorTexture(0.3, 0.26, 0.16, 0.7); fdiv:SetHeight(1)
+  fdiv:SetPoint("TOPLEFT", 12, -61); fdiv:SetPoint("TOPRIGHT", -12, -61)
+
   -- ---- Zwei Spalten: links Liste, rechts Detail ----
   local leftCol = CreateFrame("Frame", nil, view)
   leftCol:SetPoint("TOPLEFT", 0, -64); leftCol:SetPoint("BOTTOMLEFT", 0, 0); leftCol:SetWidth(290)
