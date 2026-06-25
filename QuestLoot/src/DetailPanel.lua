@@ -35,23 +35,31 @@ function DetailPanel:Create(parent)
   p.title = p:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   p.title:SetPoint("TOPLEFT", p.icon, "TOPRIGHT", 6, -3); p.title:SetPoint("RIGHT", -6, 0)
   p.title:SetJustifyH("LEFT"); p.title:SetTextColor(1, 0.82, 0)
+  -- Change 3: subtitle subline, anchored below title
+  p.subtitle = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  p.subtitle:SetPoint("TOPLEFT", p.title, "BOTTOMLEFT", 0, -2)
+  p.subtitle:SetPoint("RIGHT", -6, 0); p.subtitle:SetJustifyH("LEFT")
   p.hint = p:CreateFontString(nil, "OVERLAY", "GameFontDisable")
   p.hint:SetPoint("TOPLEFT", 10, -40); p.hint:SetPoint("RIGHT", -10, 0); p.hint:SetJustifyH("LEFT")
 
   p.blocks = {}
   for i = 1, MAX_BLOCKS do
-    local blk = CreateFrame("Frame", nil, p)
+    -- Change 1: blocks become cards with dark background + border
+    local blk = QRB.Style.Card(p)
     blk:SetSize(360, 76)
-    if i == 1 then blk:SetPoint("TOPLEFT", p.title, "BOTTOMLEFT", 0, -12)
+    if i == 1 then blk:SetPoint("TOPLEFT", p.subtitle, "BOTTOMLEFT", 0, -10)
     else blk:SetPoint("TOPLEFT", p.blocks[i - 1], "BOTTOMLEFT", 0, -8) end
     blk:SetPoint("RIGHT", p, "RIGHT", -6, 0)
-    blk.quest = fontButton(blk, QRB.L.COPY_TOOLTIP); blk.quest:SetPoint("TOPLEFT", 0, 0); blk.quest:SetSize(350, 16)
+    -- Inner elements inset 8px from card edges; y-offsets adjusted by ~-6
+    blk.quest = fontButton(blk, QRB.L.COPY_TOOLTIP); blk.quest:SetPoint("TOPLEFT", 8, -6); blk.quest:SetSize(340, 16)
+    blk.quest:SetPoint("RIGHT", blk, "RIGHT", -8, 0)
     blk.zone = blk:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    blk.zone:SetPoint("TOPLEFT", 0, -18); blk.zone:SetJustifyH("LEFT")
-    blk.giver = fontButton(blk, QRB.L.COPY_TOOLTIP); blk.giver:SetPoint("TOPLEFT", 0, -34); blk.giver:SetSize(350, 16)
+    blk.zone:SetPoint("TOPLEFT", 8, -22); blk.zone:SetJustifyH("LEFT")
+    blk.giver = fontButton(blk, QRB.L.COPY_TOOLTIP); blk.giver:SetPoint("TOPLEFT", 8, -38); blk.giver:SetSize(340, 16)
+    blk.giver:SetPoint("RIGHT", blk, "RIGHT", -8, 0)
     -- Vorquests: Präfix-Label + Pool klickbarer Quest-Namen (Wowhead-Link).
     blk.prereq = blk:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    blk.prereq:SetPoint("TOPLEFT", 0, -52); blk.prereq:SetJustifyH("LEFT")
+    blk.prereq:SetPoint("TOPLEFT", 8, -56); blk.prereq:SetJustifyH("LEFT")
     blk.prereqNodes = {}
     for j = 1, 5 do
       local nb = fontButton(blk, nil)
@@ -68,15 +76,26 @@ function DetailPanel:Create(parent)
     local L = QRB.L
     if not itemId then
       self.title:SetText(""); self.icon:Hide(); self.hint:SetText(L.GEAR_HINT); self.hint:Show()
+      self.subtitle:SetText("")
       for _, b in ipairs(self.blocks) do b:Hide() end
       return
     end
     self.hint:Hide()
     local it = db.items[itemId]
     local c = it and QRB.QUALITY_COLOR[it[1]] or { 1, 1, 1 }
-    local hex = string.format("%02x%02x%02x", math.floor(c[1]*255+0.5), math.floor(c[2]*255+0.5), math.floor(c[3]*255+0.5))
+    -- Change 2: replace inline hex duplication with Style.ToHex
+    local hex = QRB.Style.ToHex(c)
     self.icon:SetTexture(GetItemIcon(itemId) or 134400); self.icon:Show()
     self.title:SetText("|cff" .. hex .. db:ItemName(itemId) .. "|r")
+    -- Change 3: build item subline defensively from item tuple
+    local parts = {}
+    if it then
+      if it[4] and QRB.SLOT_LABEL[it[4]] then parts[#parts + 1] = QRB.SLOT_LABEL[it[4]] end
+      local typeName = (it[6] and QRB.ARMOR_NAME[it[6]]) or (it[7] and QRB.WEAPON_NAME[it[7]])
+      if typeName then parts[#parts + 1] = typeName end
+      if it[3] and it[3] > 0 then parts[#parts + 1] = string.format(L.TIP_REQ_LEVEL, it[3]) end
+    end
+    self.subtitle:SetText(#parts > 0 and table.concat(parts, "  \194\183  ") or "")
     quests = quests or {}
     for i, blk in ipairs(self.blocks) do
       local qid = quests[i]
