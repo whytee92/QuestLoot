@@ -211,6 +211,11 @@ function GearView:Create(parent)
     end
   end
 
+  -- ---- Chip-Zeile: aktive Sekundärfilter als entfernbare Chips ----
+  local chipRow = CreateFrame("Frame", nil, view)
+  chipRow:SetHeight(16)
+  chipRow:Hide()   -- initial leer, RelayoutBody schaltet es ein/aus
+
   -- Trennlinie zwischen Filterbereich und Ergebnisbereich
   local fdiv = view:CreateTexture(nil, "ARTWORK")
   fdiv:SetColorTexture(0.3, 0.26, 0.16, 0.7); fdiv:SetHeight(1)
@@ -228,13 +233,76 @@ function GearView:Create(parent)
   view.emptyMsg = leftCol:CreateFontString(nil, "OVERLAY", "GameFontDisable")
   view.emptyMsg:SetPoint("TOP", 0, -20); view.emptyMsg:SetText(L.NO_RESULTS); view.emptyMsg:Hide()
 
-  -- Dynamic re-layout: moves body and fdiv based on whether advanced panel is open.
+  -- Dynamic re-layout: positions chipRow and advPanel, then moves body/fdiv.
   function view:RelayoutBody()
-    local top = self.advancedOpen and 150 or 92
+    -- chipRow sits directly under the core bar
+    chipRow:ClearAllPoints()
+    chipRow:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -2)
+    chipRow:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT", 0, -2)
+    -- advanced panel sits below the chips when they're shown, else right under the bar
+    local advRef = self._chipsShown and chipRow or bar
+    advPanel:ClearAllPoints()
+    advPanel:SetPoint("TOPLEFT", advRef, "BOTTOMLEFT", 0, -2)
+    advPanel:SetPoint("TOPRIGHT", advRef, "BOTTOMRIGHT", 0, -2)
+    -- body/divider start below whatever is showing
+    local top = 36
+    if self._chipsShown then top = top + 18 end
+    if self.advancedOpen then top = top + 58 end
     body:ClearAllPoints()
     body:SetPoint("TOPLEFT", 0, -top); body:SetPoint("BOTTOMRIGHT", 0, 0)
     fdiv:ClearAllPoints()
     fdiv:SetPoint("TOPLEFT", 12, -(top - 2)); fdiv:SetPoint("TOPRIGHT", -12, -(top - 2))
+  end
+
+  -- Chip state: list of reusable chip buttons + RenderChips / ClearFilter methods
+  view._chips = {}
+  function view:RenderChips()
+    local W, L = QRB.Widgets, QRB.L
+    local FAC = { A = L.FAC_ALLIANCE, H = L.FAC_HORDE, B = L.FAC_BOTH, auto = L.FAC_AUTO }
+    local specs = {
+      { key = "slot", value = self.slot, default = nil,
+        label = L.LBL_SLOT .. " " .. (self.slot and (QRB.SLOT_LABEL[self.slot] or self.slot) or "") },
+      { key = "armorType", value = self.armorType, default = nil,
+        label = L.LBL_ARMOR .. " " .. (self.armorType and (QRB.ARMOR_NAME[self.armorType] or self.armorType) or "") },
+      { key = "weaponType", value = self.weaponType, default = nil,
+        label = L.LBL_WEAPON .. " " .. (self.weaponType and (QRB.WEAPON_NAME[self.weaponType] or self.weaponType) or "") },
+      { key = "qualityFilter", value = self.qualityFilter, default = 0,
+        label = (self.qualityFilter or 0) > 0 and QRB.QualityName(self.qualityFilter) or "" },
+      { key = "faction", value = self.faction, default = "auto",
+        label = L.LBL_FACTION .. " " .. (FAC[self.faction] or tostring(self.faction)) },
+      { key = "onlyUsable", value = self.onlyUsable, default = false, label = L.ONLY_USABLE },
+    }
+    local chips = W.ActiveFilterChips(specs)
+    for _, c in ipairs(self._chips) do c:Hide() end
+    local x = 0
+    for i, ch in ipairs(chips) do
+      local btn = self._chips[i]
+      if not btn then
+        btn = QRB.Style.Chip(chipRow, ch.label, QRB.Style.GOLD, nil, L.CHIP_REMOVE)
+        self._chips[i] = btn
+      end
+      btn:SetChip(ch.label, QRB.Style.GOLD)
+      btn:ClearAllPoints(); btn:SetPoint("LEFT", chipRow, "LEFT", x, 0); btn:Show()
+      local key = ch.key
+      btn:SetScript("OnClick", function() view:ClearFilter(key) end)
+      x = x + btn:GetWidth() + 6
+    end
+    self._chipsShown = (#chips > 0)
+    chipRow:SetShown(self._chipsShown)
+    self:RelayoutBody()
+  end
+
+  function view:ClearFilter(key)
+    if key == "slot" then self.slot = nil; slotDD:SetValue(nil)
+    elseif key == "armorType" then self.armorType = nil; armorDD:SetValue(nil)
+    elseif key == "weaponType" then self.weaponType = nil; weaponDD:SetValue(nil)
+    elseif key == "qualityFilter" then self.qualityFilter = 0; qualDD:SetValue(0)
+    elseif key == "faction" then self.faction = "auto"; facDD:SetValue("auto")
+    elseif key == "onlyUsable" then
+      self.onlyUsable = false; usableCB:SetChecked(false)
+      if QuestLootDB then QuestLootDB.onlyUsable = false end
+    end
+    self:Refresh()
   end
 
   -- Toggle + persistence
@@ -264,6 +332,7 @@ function GearView:Create(parent)
       for _, e in ipairs(flat) do if e.kind == "item" and e.itemId == self._selected then stillThere = true; break end end
     end
     if not stillThere then self._selected = nil; self.list:SetSelected(nil); self.detail:Render(nil) end
+    self:RenderChips()
   end
 
   function view:ResetFilters()
@@ -289,6 +358,9 @@ function GearView:Create(parent)
   doneCB:SetChecked(view.hideCompleted)
   view.onlyUsable = (QuestLootDB and QuestLootDB.onlyUsable) or false
   usableCB:SetChecked(view.onlyUsable)
+
+  -- Initialize chip state before first RelayoutBody call (via setAdvanced below)
+  view._chipsShown = false
 
   -- Initialize advanced panel state (reads persistence, applies layout)
   view.advancedOpen = (QuestLootDB and QuestLootDB.advancedOpen) or false
