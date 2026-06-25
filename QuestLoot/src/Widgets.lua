@@ -60,13 +60,7 @@ function W.CreateDropdown(parent, width, onSelect)
   pop:SetFrameStrata("DIALOG")
   pop:Hide()
   pop:SetPoint("TOPLEFT", dd, "BOTTOMLEFT", 0, -2)
-  local bg = pop:CreateTexture(nil, "BACKGROUND")
-  bg:SetAllPoints()
-  bg:SetColorTexture(0, 0, 0, 0.92)
-  local border = pop:CreateTexture(nil, "BORDER")
-  border:SetPoint("TOPLEFT", -1, 1)
-  border:SetPoint("BOTTOMRIGHT", 1, -1)
-  border:SetColorTexture(0.5, 0.4, 0.2, 1)
+  QRB.Style.Panel(pop, QRB.Style.BG, QRB.Style.BORDER)
   pop.buttons = {}
 
   -- Popup-Höhe begrenzen: höchstens MAX_VISIBLE Einträge, Rest per Mausrad scrollbar.
@@ -112,7 +106,7 @@ function W.CreateDropdown(parent, width, onSelect)
         b.text:SetJustifyH("LEFT")
         local hl = b:CreateTexture(nil, "HIGHLIGHT")
         hl:SetAllPoints()
-        hl:SetColorTexture(1, 1, 1, 0.18)
+        QRB.Style.Fill(hl, { 1, 1, 1, 0.18 })
         pop.buttons[i] = b
       end
     end
