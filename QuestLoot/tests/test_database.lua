@@ -179,6 +179,15 @@ H.test("query gear faction filter", function()
   H.eq(gearCount(QRB.Database:QueryGear(20, 25, "WARRIOR", nil, 0, nil, nil, nil)), 3)
 end)
 
+H.test("query gear max required level filter", function()
+  local QRB = load_db()
+  -- reqLevel: 1234 = 15, 6000 = 16, 4977 = 20 (alle drei im Bereich 20-25)
+  H.eq(gearCount(QRB.Database:QueryGear(20, 25, "WARRIOR", nil, 0, nil, nil, nil, 15)), 1)
+  H.eq(gearCount(QRB.Database:QueryGear(20, 25, "WARRIOR", nil, 0, nil, nil, nil, 16)), 2)
+  H.eq(gearCount(QRB.Database:QueryGear(20, 25, "WARRIOR", nil, 0, nil, nil, nil, 20)), 3)
+  H.eq(gearCount(QRB.Database:QueryGear(20, 25, "WARRIOR", nil, 0, nil, nil, nil, nil)), 3)
+end)
+
 H.test("quest completion via API and all-completed aggregate", function()
   local QRB = load_db()
   local completed = { [13] = true }

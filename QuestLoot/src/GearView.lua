@@ -133,6 +133,18 @@ function GearView:Create(parent)
   reset:SetPoint("LEFT", search, "RIGHT", 12, 0)
   reset:SetScript("OnClick", function() view:ResetFilters() end)
 
+  -- "Nur für mich nutzbar": eigene Klasse + reqLevel <= eigene Stufe.
+  local usableCB = QRB.Widgets.CreateCheckbox(bar, L.ONLY_USABLE, function(checked)
+    view.onlyUsable = checked
+    if QuestLootDB then QuestLootDB.onlyUsable = checked end
+    if checked then
+      local _, own = UnitClass("player"); view.classToken = own or view.classToken
+      classDD:SetValue(view.classToken)
+    end
+    view:Refresh()
+  end)
+  usableCB:SetPoint("LEFT", reset, "RIGHT", 16, 0)
+
   view.count = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   view.count:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 0, 2)
   view.count:SetTextColor(0.78, 0.66, 0.41)
@@ -198,8 +210,9 @@ function GearView:Create(parent)
     local fac = self.faction
     if fac == "auto" then fac = (UnitFactionGroup("player") == "Horde") and "H" or "A" end
     if fac == "B" then fac = nil end          -- beide -> kein Fraktionsfilter
+    local maxReq = self.onlyUsable and (UnitLevel and UnitLevel("player") or 60) or nil
     local flat = flatten(QRB.Database:QueryGear(self.minLevel, self.maxLevel, self.classToken,
-      self.slot, self.qualityFilter or 0, self.armorType, self.weaponType, fac),
+      self.slot, self.qualityFilter or 0, self.armorType, self.weaponType, fac, maxReq),
       QRB.Database, self.search, self.hideCompleted)
     self.list:SetData(flat)
     self.count:SetText(string.format(L.COUNT_REWARDS, flat.count))
@@ -233,6 +246,8 @@ function GearView:Create(parent)
   fromBox:SetText(tostring(view.minLevel)); toBox:SetText(tostring(view.maxLevel))
   view.hideCompleted = (QuestLootDB and QuestLootDB.hideCompleted) or false
   doneCB:SetChecked(view.hideCompleted)
+  view.onlyUsable = (QuestLootDB and QuestLootDB.onlyUsable) or false
+  usableCB:SetChecked(view.onlyUsable)
 
   -- Live-Aktualisierung, wenn der Spieler eine Quest abgibt (nur sichtbarer Tab).
   view:RegisterEvent("QUEST_TURNED_IN")
