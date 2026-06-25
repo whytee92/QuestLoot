@@ -53,3 +53,14 @@ H.test("text match is case-insensitive substring, nil-safe", function()
   H.eq(QRB.TextMatch("Boots", nil), true)
   H.eq(QRB.TextMatch(nil, "x"), false)
 end)
+
+H.test("redesign strings exist in both locales", function()
+  for _, loc in ipairs({ "enUS", "deDE" }) do
+    local QRB = load(loc)
+    H.truthy(QRB.L.MORE_FILTERS, loc .. " MORE_FILTERS")
+    H.truthy(QRB.L.ACTIVE_PREFIX, loc .. " ACTIVE_PREFIX")
+    H.truthy(QRB.L.CHIP_REMOVE, loc .. " CHIP_REMOVE")
+    H.truthy(QRB.L.COUNT_HIDDEN_DONE, loc .. " COUNT_HIDDEN_DONE")
+  end
+  H.eq(load("deDE").L.MORE_FILTERS, "Mehr Filter")
+end)

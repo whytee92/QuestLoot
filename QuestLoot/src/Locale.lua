@@ -23,6 +23,9 @@ local EN = {
   COPY_TOOLTIP = "Click: copy Wowhead link", COMPARE_HINT = "Hold Shift to compare",
   TIP_REQ_LEVEL = "Requires Level %d", HIDE_COMPLETED = "Hide completed",
   ONLY_USABLE = "Only usable by me", WAYPOINT_HINT = "Click: set map waypoint",
+  MORE_FILTERS = "More filters", ACTIVE_PREFIX = "active:",
+  CHIP_REMOVE = "Click to remove this filter",
+  COUNT_HIDDEN_DONE = "%d completed hidden",
 }
 local DE = {
   TITLE = "QuestLoot",
@@ -46,6 +49,9 @@ local DE = {
   COPY_TOOLTIP = "Klick: Wowhead-Link kopieren", COMPARE_HINT = "Shift halten zum Vergleichen",
   TIP_REQ_LEVEL = "Benötigt Stufe %d", HIDE_COMPLETED = "Erledigte ausblenden",
   ONLY_USABLE = "Nur für mich nutzbar", WAYPOINT_HINT = "Klick: Wegpunkt setzen",
+  MORE_FILTERS = "Mehr Filter", ACTIVE_PREFIX = "aktiv:",
+  CHIP_REMOVE = "Klick: diesen Filter entfernen",
+  COUNT_HIDDEN_DONE = "%d erledigte ausgeblendet",
 }
 
 local SLOT_EN = {
