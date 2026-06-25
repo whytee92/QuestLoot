@@ -135,30 +135,34 @@ function DetailPanel:Create(parent)
         local ids = db:PrereqChainIds(qid)
         if #ids > 0 then
           blk.prereq:SetText("|cff909090" .. L.DETAIL_PREREQ .. "|r"); blk.prereq:Show()
-          local maxN = #blk.prereqNodes
-          local overflow = #ids > maxN
-          local showN = overflow and (maxN - 1) or #ids
-          local anchor, ax = blk.prereq, 4
-          for j, nb in ipairs(blk.prereqNodes) do
-            if j <= showN then
-              local pid = ids[j]
-              local arrow = (j > 1) and "|cff707070> |r" or ""
-              nb.text:SetText(arrow .. "|cff8a9bd6" .. db:QuestName(pid) .. "|r")
-              nb._c = { 0.54, 0.61, 0.84 }; nb._hint = L.COPY_TOOLTIP
-              nb:SetScript("OnClick", function() QRB.ShowCopyDialog(QRB.WowheadURL("quest", pid)) end)
-              nb:ClearAllPoints(); nb:SetPoint("LEFT", anchor, "RIGHT", ax, 0)
-              nb:SetWidth(nb.text:GetStringWidth() + 2); nb:Show()
-              anchor, ax = nb, 2
-            elseif overflow and j == showN + 1 then
+          -- Klickbare Kette horizontal, aber BREITENbegrenzt: passt ein Glied nicht
+          -- mehr in die Karte, wird es durch "..." ersetzt (statt über den Rand zu laufen).
+          local rightLimit = (blk:GetWidth() > 0 and blk:GetWidth() or 360) - 8
+          local x = 8 + blk.prereq:GetStringWidth()    -- rechter Rand des "Vorquests:"-Labels
+          local anchor, ax, slot = blk.prereq, 4, 0
+          for j = 1, #ids do
+            local nb = blk.prereqNodes[slot + 1]
+            if not nb then break end                   -- keine freien Slots mehr
+            local arrow = (slot > 0) and "|cff707070> |r" or ""
+            nb.text:SetText(arrow .. "|cff8a9bd6" .. db:QuestName(ids[j]) .. "|r")
+            local w = nb.text:GetStringWidth() + 2
+            if slot > 0 and (x + ax + w) > rightLimit then
+              -- passt nicht mehr -> "..." und abbrechen
               nb.text:SetText("|cff707070> ...|r"); nb._c = { 0.44, 0.44, 0.44 }; nb._hint = nil
               nb:SetScript("OnClick", nil)
               nb:ClearAllPoints(); nb:SetPoint("LEFT", anchor, "RIGHT", ax, 0)
               nb:SetWidth(nb.text:GetStringWidth() + 2); nb:Show()
-              anchor, ax = nb, 2
-            else
-              nb:Hide()
+              slot = slot + 1
+              break
             end
+            local pid = ids[j]
+            nb._c = { 0.54, 0.61, 0.84 }; nb._hint = L.COPY_TOOLTIP
+            nb:SetScript("OnClick", function() QRB.ShowCopyDialog(QRB.WowheadURL("quest", pid)) end)
+            nb:ClearAllPoints(); nb:SetPoint("LEFT", anchor, "RIGHT", ax, 0)
+            nb:SetWidth(w); nb:Show()
+            x = x + ax + w; anchor = nb; ax = 2; slot = slot + 1
           end
+          for k = slot + 1, #blk.prereqNodes do blk.prereqNodes[k]:Hide() end
         else
           blk.prereq:SetText(""); blk.prereq:Hide()
           for _, nb in ipairs(blk.prereqNodes) do nb:Hide() end
