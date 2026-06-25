@@ -22,7 +22,7 @@ local EN = {
   LVL_SHORT = "Lvl", FAV_TOOLTIP = "Favorite (click to toggle)",
   COPY_TOOLTIP = "Click: copy Wowhead link", COMPARE_HINT = "Hold Shift to compare",
   TIP_REQ_LEVEL = "Requires Level %d", HIDE_COMPLETED = "Hide completed",
-  ONLY_USABLE = "Only usable by me",
+  ONLY_USABLE = "Only usable by me", WAYPOINT_HINT = "Click: set map waypoint",
 }
 local DE = {
   TITLE = "QuestLoot",
@@ -45,7 +45,7 @@ local DE = {
   LVL_SHORT = "Stufe", FAV_TOOLTIP = "Favorit (Klick zum Umschalten)",
   COPY_TOOLTIP = "Klick: Wowhead-Link kopieren", COMPARE_HINT = "Shift halten zum Vergleichen",
   TIP_REQ_LEVEL = "Benötigt Stufe %d", HIDE_COMPLETED = "Erledigte ausblenden",
-  ONLY_USABLE = "Nur für mich nutzbar",
+  ONLY_USABLE = "Nur für mich nutzbar", WAYPOINT_HINT = "Klick: Wegpunkt setzen",
 }
 
 local SLOT_EN = {

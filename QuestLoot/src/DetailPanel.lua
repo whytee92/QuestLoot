@@ -13,8 +13,9 @@ local function fontButton(parent, hint)
   b.text:SetPoint("LEFT"); b.text:SetJustifyH("LEFT")
   b:SetScript("OnEnter", function(self)
     self.text:SetTextColor(1, 1, 1)
-    if hint then
-      GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(hint, 1, 1, 1); GameTooltip:Show()
+    local h = self._hint or hint   -- pro-Render überschreibbar (self._hint)
+    if h then
+      GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(h, 1, 1, 1); GameTooltip:Show()
     end
   end)
   b:SetScript("OnLeave", function(self)
@@ -48,8 +49,15 @@ function DetailPanel:Create(parent)
     blk.zone = blk:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     blk.zone:SetPoint("TOPLEFT", 0, -18); blk.zone:SetJustifyH("LEFT")
     blk.giver = fontButton(blk, QRB.L.COPY_TOOLTIP); blk.giver:SetPoint("TOPLEFT", 0, -34); blk.giver:SetSize(350, 16)
+    -- Vorquests: Präfix-Label + Pool klickbarer Quest-Namen (Wowhead-Link).
     blk.prereq = blk:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    blk.prereq:SetPoint("TOPLEFT", 0, -52); blk.prereq:SetPoint("RIGHT", 0, 0); blk.prereq:SetJustifyH("LEFT")
+    blk.prereq:SetPoint("TOPLEFT", 0, -52); blk.prereq:SetJustifyH("LEFT")
+    blk.prereqNodes = {}
+    for j = 1, 5 do
+      local nb = fontButton(blk, nil)
+      nb.text:SetFontObject("GameFontNormalSmall"); nb:SetHeight(14)
+      nb:Hide(); blk.prereqNodes[j] = nb
+    end
     blk:Hide()
     p.blocks[i] = blk
   end
@@ -87,16 +95,54 @@ function DetailPanel:Create(parent)
           local coord = g.x and string.format("  (%.1f, %.1f)", g.x, g.y) or ""
           blk.giver.text:SetText("|cffffd100" .. L.DETAIL_QUESTGIVER .. "|r " .. g.name .. coord)
           blk.giver._c = { 0.9, 0.8, 0.5 }
-          blk.giver:SetScript("OnClick", function() QRB.ShowCopyDialog(QRB.WowheadURL("npc", g.npcId)) end)
+          if g.x then
+            -- Mit Koordinaten -> Klick setzt Wegpunkt (TomTom/Blizzard), sonst Chat-Fallback.
+            local zoneName, gx, gy, gname = db:ZoneName(zone), g.x, g.y, g.name
+            blk.giver._hint = L.WAYPOINT_HINT
+            blk.giver:SetScript("OnClick", function()
+              if not QRB.SetWaypoint(zoneName, gx, gy, gname) then
+                print(string.format("|cffffd100QuestLoot|r %s \226\128\148 %s: %.1f, %.1f", gname, zoneName, gx, gy))
+              end
+            end)
+          else
+            -- Ohne Koordinaten -> Klick öffnet weiterhin den Wowhead-NPC-Link.
+            blk.giver._hint = nil
+            blk.giver:SetScript("OnClick", function() QRB.ShowCopyDialog(QRB.WowheadURL("npc", g.npcId)) end)
+          end
           blk.giver:Show()
         else
           blk.giver:Hide()
         end
-        local chain = db:PrereqChain(qid)
-        if #chain > 0 then
-          blk.prereq:SetText("|cff909090" .. L.DETAIL_PREREQ .. " " .. table.concat(chain, " → ") .. "|r")
+        local ids = db:PrereqChainIds(qid)
+        if #ids > 0 then
+          blk.prereq:SetText("|cff909090" .. L.DETAIL_PREREQ .. "|r"); blk.prereq:Show()
+          local maxN = #blk.prereqNodes
+          local overflow = #ids > maxN
+          local showN = overflow and (maxN - 1) or #ids
+          local anchor, ax = blk.prereq, 4
+          for j, nb in ipairs(blk.prereqNodes) do
+            if j <= showN then
+              local pid = ids[j]
+              local arrow = (j > 1) and "|cff707070> |r" or ""
+              nb.text:SetText(arrow .. "|cff8a9bd6" .. db:QuestName(pid) .. "|r")
+              nb._c = { 0.54, 0.61, 0.84 }; nb._hint = L.COPY_TOOLTIP
+              nb:SetScript("OnClick", function() QRB.ShowCopyDialog(QRB.WowheadURL("quest", pid)) end)
+              nb:ClearAllPoints(); nb:SetPoint("LEFT", anchor, "RIGHT", ax, 0)
+              nb:SetWidth(nb.text:GetStringWidth() + 2); nb:Show()
+              anchor, ax = nb, 2
+            elseif overflow and j == showN + 1 then
+              nb.text:SetText("|cff707070> ...|r"); nb._c = { 0.44, 0.44, 0.44 }; nb._hint = nil
+              nb:SetScript("OnClick", nil)
+              nb:ClearAllPoints(); nb:SetPoint("LEFT", anchor, "RIGHT", ax, 0)
+              nb:SetWidth(nb.text:GetStringWidth() + 2); nb:Show()
+              anchor, ax = nb, 2
+            else
+              nb:Hide()
+            end
+          end
         else
-          blk.prereq:SetText("")
+          blk.prereq:SetText(""); blk.prereq:Hide()
+          for _, nb in ipairs(blk.prereqNodes) do nb:Hide() end
         end
         blk:Show()
       else

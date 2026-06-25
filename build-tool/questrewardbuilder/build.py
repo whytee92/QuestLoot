@@ -129,6 +129,32 @@ def run(src_dir, out_dir, zones_path=RESOURCES, worldmaparea_path=WMA_RESOURCE):
         quest_detail[qid] = [giver, prev, coords[0] if coords else None,
                              coords[1] if coords else None]
 
+    # --- Vorquest-Namen/-Ketten ---
+    # Quests, die nur als Vorbedingung dienen, haben oft keine Item-Belohnung und
+    # fehlen daher in quests_core. Damit die Vorquest-Kette echte Namen zeigt (statt
+    # "Quest <id>") und weiter aufgelöst werden kann, Namen + prev-Verweis (+ Geber)
+    # auch für alle transitiven Vorquests emittieren.
+    title_by_id = {row["entry"]: (row.get("Title") or "") for row in quest_rows}
+    prereq_ids = set()
+    for qid in quests_core:
+        p = prev_by_quest.get(qid, 0) or 0
+        guard = set()
+        while p and p != 0 and p not in guard:
+            guard.add(p)
+            if p not in quests_core:
+                prereq_ids.add(p)
+            p = prev_by_quest.get(p, 0) or 0
+    for pid in prereq_ids:
+        if pid in quest_detail:
+            continue
+        g = quest_giver.get(pid, 0)
+        quest_detail[pid] = [g, prev_by_quest.get(pid, 0) or 0, None, None]
+        quest_names_en[pid] = title_by_id.get(pid, "")
+        quest_names_de[pid] = quest_loc.get(pid) or title_by_id.get(pid, "")
+        if g:
+            giver_names_en[g] = ctempl.get(g) or ""
+            giver_names_de[g] = cloc.get(g) or ctempl.get(g) or ""
+
     os.makedirs(out_dir, exist_ok=True)
     # Sprachneutrale Kerndaten: ein globaler Name. Lokalisierte Dateien:
     # sprach-suffigierte Globals, damit enUS und deDE sich nicht überschreiben.

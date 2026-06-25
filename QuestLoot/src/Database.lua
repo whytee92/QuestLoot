@@ -206,18 +206,25 @@ function DB:QuestGiver(questId)
   }
 end
 
--- Komplette Vorquest-Kette (Namen, von vorn nach hinten), zyklensicher.
-function DB:PrereqChain(questId)
+-- Komplette Vorquest-Kette als Quest-IDs (von vorn nach hinten), zyklensicher.
+function DB:PrereqChainIds(questId)
   local chain, seen = {}, {}
   local d = self.detail[questId]
   local prev = d and d[2] or 0
   while prev and prev ~= 0 and not seen[prev] do
     seen[prev] = true
-    table.insert(chain, 1, self:QuestName(prev))
+    table.insert(chain, 1, prev)
     local pd = self.detail[prev]
     prev = pd and pd[2] or 0
   end
   return chain
+end
+
+-- Komplette Vorquest-Kette als Namen (für Tests/Anzeige ohne Klick).
+function DB:PrereqChain(questId)
+  local names = {}
+  for i, id in ipairs(self:PrereqChainIds(questId)) do names[i] = self:QuestName(id) end
+  return names
 end
 
 -- Favoriten (pro Charakter, SavedVariablesPerCharacter).
