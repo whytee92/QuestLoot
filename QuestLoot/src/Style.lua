@@ -11,6 +11,7 @@ Style.BORDER      = { 0.431, 0.353, 0.165, 1 }    -- goldener Rand (#6e5a2a)
 Style.BORDER_DIM  = { 0.227, 0.192, 0.098, 1 }    -- dezenter Rand (#3a3119)
 Style.GOLD        = { 1.0,   0.82,  0.0,   1 }     -- Akzent/aktiv (#ffd100)
 Style.GOLD_SOFT   = { 1.0,   0.85,  0.4,   1 }     -- Header-Text (#ffd966)
+Style.GOLD_MUTED  = { 0.78, 0.66, 0.41, 1 }     -- Zähler/Sekundär-Beschriftung
 Style.TEXT        = { 0.910, 0.878, 0.816, 1 }     -- Standardtext (#e8e0d0)
 Style.TEXT_MUTED  = { 0.612, 0.557, 0.408, 1 }     -- gedämpfte Labels
 Style.TEXT_FAINT  = { 0.490, 0.455, 0.376, 1 }     -- leise Fußzeilen

@@ -71,7 +71,7 @@ function QuestView:Create(parent)
   view._zoneDD = zoneDD
 
   view.count = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  view.count:SetPoint("RIGHT", bar, "RIGHT", 0, 0); view.count:SetTextColor(0.78, 0.66, 0.41)
+  view.count:SetPoint("RIGHT", bar, "RIGHT", 0, 0); QRB.Style.Color(view.count, QRB.Style.GOLD_MUTED)
 
   local searchLbl = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   QRB.Style.Color(searchLbl, QRB.Style.TEXT_MUTED)
@@ -93,7 +93,7 @@ function QuestView:Create(parent)
 
   -- Trennlinie zwischen Filterbereich und Ergebnisbereich
   local fdiv = view:CreateTexture(nil, "ARTWORK")
-  fdiv:SetColorTexture(0.3, 0.26, 0.16, 0.7); fdiv:SetHeight(1)
+  QRB.Style.Fill(fdiv, QRB.Style.BORDER_DIM); fdiv:SetHeight(1)
   fdiv:SetPoint("TOPLEFT", 12, -61); fdiv:SetPoint("TOPRIGHT", -12, -61)
 
   -- ---- Zwei Spalten: links Liste, rechts Detail ----
@@ -102,7 +102,7 @@ function QuestView:Create(parent)
   local rightCol = CreateFrame("Frame", nil, view)
   rightCol:SetPoint("TOPLEFT", leftCol, "TOPRIGHT", 8, 0); rightCol:SetPoint("BOTTOMRIGHT", -12, 8)
   local sep = view:CreateTexture(nil, "ARTWORK")
-  sep:SetColorTexture(0.3, 0.26, 0.16, 0.8); sep:SetWidth(1)
+  QRB.Style.Fill(sep, QRB.Style.BORDER_DIM); sep:SetWidth(1)
   sep:SetPoint("TOPLEFT", leftCol, "TOPRIGHT", 0, 0); sep:SetPoint("BOTTOMLEFT", leftCol, "BOTTOMRIGHT", 0, 8)
 
   -- Detail-Panel
@@ -114,7 +114,7 @@ function QuestView:Create(parent)
   detail.info = detail:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   detail.info:SetPoint("TOPLEFT", detail.title, "BOTTOMLEFT", 0, -6); detail.info:SetJustifyH("LEFT")
   detail.rewardsLbl = detail:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  detail.rewardsLbl:SetPoint("TOPLEFT", detail.info, "BOTTOMLEFT", 0, -12); detail.rewardsLbl:SetTextColor(0.78, 0.66, 0.41)
+  detail.rewardsLbl:SetPoint("TOPLEFT", detail.info, "BOTTOMLEFT", 0, -12); QRB.Style.Color(detail.rewardsLbl, QRB.Style.GOLD_MUTED)
   detail.hint = detail:CreateFontString(nil, "OVERLAY", "GameFontDisable")
   detail.hint:SetPoint("TOPLEFT", 10, -20); detail.hint:SetPoint("RIGHT", -10, 0); detail.hint:SetJustifyH("LEFT")
   detail.hint:SetText(L.DETAIL_HINT)

@@ -140,8 +140,7 @@ function GearView:Create(parent)
   local qualOpts = { { value = 0, text = L.OPT_ANY_QUALITY } }
   for _, q in ipairs({ 1, 2, 3, 4, 5 }) do
     local c = QRB.QUALITY_COLOR[q] or { 1, 1, 1 }
-    local hex = string.format("%02x%02x%02x", math.floor(c[1]*255+0.5), math.floor(c[2]*255+0.5), math.floor(c[3]*255+0.5))
-    qualOpts[#qualOpts + 1] = { value = q, text = "|cff" .. hex .. QRB.QualityName(q) .. "|r" }
+    qualOpts[#qualOpts + 1] = { value = q, text = "|cff" .. QRB.Style.ToHex(c) .. QRB.QualityName(q) .. "|r" }
   end
   qualDD:SetOptions(qualOpts); qualDD:SetValue(0)
 
@@ -174,7 +173,7 @@ function GearView:Create(parent)
 
   view.count = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   view.count:SetPoint("LEFT", search, "RIGHT", 8, 0)
-  view.count:SetTextColor(0.78, 0.66, 0.41)
+  QRB.Style.Color(view.count, QRB.Style.GOLD_MUTED)
 
   local function applyLevel()
     view.minLevel, view.maxLevel = QRB.Widgets.ParseRange(fromBox:GetText(), toBox:GetText(), view.minLevel, view.maxLevel)
@@ -224,14 +223,14 @@ function GearView:Create(parent)
 
   -- Trennlinie zwischen Filterbereich und Ergebnisbereich
   local fdiv = view:CreateTexture(nil, "ARTWORK")
-  fdiv:SetColorTexture(0.3, 0.26, 0.16, 0.7); fdiv:SetHeight(1)
+  QRB.Style.Fill(fdiv, QRB.Style.BORDER_DIM); fdiv:SetHeight(1)
 
   local body = CreateFrame("Frame", nil, view)
   local leftCol = CreateFrame("Frame", nil, body)
   leftCol:SetPoint("TOPLEFT", 0, 0); leftCol:SetPoint("BOTTOMLEFT", 0, 0); leftCol:SetWidth(300)
   local rightCol = CreateFrame("Frame", nil, body)
   rightCol:SetPoint("TOPLEFT", leftCol, "TOPRIGHT", 8, -6); rightCol:SetPoint("BOTTOMRIGHT", -12, 8)
-  local sep = body:CreateTexture(nil, "ARTWORK"); sep:SetColorTexture(0.3, 0.26, 0.16, 0.8); sep:SetWidth(1)
+  local sep = body:CreateTexture(nil, "ARTWORK"); QRB.Style.Fill(sep, QRB.Style.BORDER_DIM); sep:SetWidth(1)
   sep:SetPoint("TOPLEFT", leftCol, "TOPRIGHT", 0, 0); sep:SetPoint("BOTTOMLEFT", leftCol, "BOTTOMRIGHT", 0, 8)
   view.detail = QRB.DetailPanel:Create(rightCol); view.detail:SetAllPoints()
   view.list = QRB.ResultList:Create(leftCol, { rowHeight = 18, visibleRows = 22, rowBuilder = rowBuilder, onSelect = true })
@@ -280,7 +279,12 @@ function GearView:Create(parent)
     }
     local chips = W.ActiveFilterChips(specs)
     for _, c in ipairs(self._chips) do c:Hide() end
-    local x = 0
+    if not chipRow.prefix then
+      chipRow.prefix = QRB.Style.SectionLabel(chipRow, L.ACTIVE_PREFIX)
+      chipRow.prefix:SetPoint("LEFT", 0, 0)
+    end
+    chipRow.prefix:SetShown(#chips > 0)
+    local x = (#chips > 0) and (chipRow.prefix:GetStringWidth() + 8) or 0
     for i, ch in ipairs(chips) do
       local btn = self._chips[i]
       if not btn then

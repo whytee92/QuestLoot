@@ -13,7 +13,7 @@ end)
 
 H.test("palette entries are rgb triplets", function()
   for _, key in ipairs({
-    "BG", "PANEL", "HEADER_BG", "BORDER", "BORDER_DIM", "GOLD", "GOLD_SOFT",
+    "BG", "PANEL", "HEADER_BG", "BORDER", "BORDER_DIM", "GOLD", "GOLD_SOFT", "GOLD_MUTED",
     "TEXT", "TEXT_MUTED", "TEXT_FAINT", "SEL", "HOVER",
   }) do
     local c = S[key]
