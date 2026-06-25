@@ -63,12 +63,12 @@ function ResultList:Create(parent, opts)
     if onSelect then
       local sel = row:CreateTexture(nil, "BACKGROUND")
       sel:SetAllPoints()
-      sel:SetColorTexture(0.8, 0.65, 0.2, 0.25)
+      QRB.Style.Fill(sel, QRB.Style.SEL)
       sel:Hide()
       row.selTex = sel
       local hl = row:CreateTexture(nil, "HIGHLIGHT")
       hl:SetAllPoints()
-      hl:SetColorTexture(1, 1, 1, 0.08)
+      QRB.Style.Fill(hl, QRB.Style.HOVER)
     end
     list.rows[i] = row
   end
