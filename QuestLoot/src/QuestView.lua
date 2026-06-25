@@ -3,15 +3,20 @@ local QRB = QuestLoot
 local QuestView = {}
 QRB.QuestView = QuestView
 
--- Flache, gruppierte Questliste (nach Suche gefiltert). flat.count = Anzahl Quests.
+-- Flache, gruppierte Questliste (nach Suche gefiltert). flat.count = Anzahl Quests,
+-- flat.hiddenCount = Anzahl wegen "Erledigt ausblenden" versteckter Quests.
 local function flatten(groups, db, search, hideCompleted)
-  local flat, count = {}, 0
+  local flat, count, hidden = {}, 0, 0
   for _, grp in ipairs(groups) do
     local quests = {}
     for _, q in ipairs(grp.quests) do
       if QRB.TextMatch(q.name, search) then
         local done = db:IsQuestCompleted(q.questId)
-        if not (hideCompleted and done) then quests[#quests + 1] = { q = q, done = done } end
+        if hideCompleted and done then
+          hidden = hidden + 1
+        else
+          quests[#quests + 1] = { q = q, done = done }
+        end
       end
     end
     if #quests > 0 then
@@ -25,6 +30,7 @@ local function flatten(groups, db, search, hideCompleted)
     end
   end
   flat.count = count
+  flat.hiddenCount = hidden
   return flat
 end
 
@@ -41,7 +47,8 @@ function QuestView:Create(parent)
   bar:SetPoint("TOPLEFT", 12, -6); bar:SetPoint("TOPRIGHT", -12, -6); bar:SetHeight(54)
 
   local function label(text, anchor, x)
-    local fs = bar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local fs = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    QRB.Style.Color(fs, QRB.Style.TEXT_MUTED)
     fs:SetText(text)
     if anchor then fs:SetPoint("LEFT", anchor, "RIGHT", x or 10, 0) else fs:SetPoint("TOPLEFT", 0, 0) end
     return fs
@@ -66,7 +73,8 @@ function QuestView:Create(parent)
   view.count = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   view.count:SetPoint("RIGHT", bar, "RIGHT", 0, 0); view.count:SetTextColor(0.78, 0.66, 0.41)
 
-  local searchLbl = bar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  local searchLbl = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  QRB.Style.Color(searchLbl, QRB.Style.TEXT_MUTED)
   searchLbl:SetText(L.LBL_SEARCH); searchLbl:SetPoint("TOPLEFT", lvlLbl, "BOTTOMLEFT", 0, -10)
   local search = CreateFrame("EditBox", nil, bar, "InputBoxTemplate")
   search:SetSize(150, 20); search:SetAutoFocus(false); search:SetPoint("LEFT", searchLbl, "RIGHT", 8, 0)
@@ -115,7 +123,8 @@ function QuestView:Create(parent)
     local r = CreateFrame("Button", nil, detail)
     r:SetHeight(26); r:SetPoint("TOPLEFT", detail.rewardsLbl, "BOTTOMLEFT", 0, -4 - (i - 1) * 28)
     r:SetPoint("RIGHT", detail, "RIGHT", -6, 0)
-    r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(24, 24); r.icon:SetPoint("LEFT", 0, 0)
+    QRB.Style.Panel(r, QRB.Style.PANEL, QRB.Style.BORDER_DIM)
+    r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(22, 22); r.icon:SetPoint("LEFT", 5, 0)
     r.label = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     r.label:SetPoint("LEFT", r.icon, "RIGHT", 6, 0); r.label:SetPoint("RIGHT", -4, 0); r.label:SetJustifyH("LEFT")
     r:Hide(); detail.rewardRows[i] = r
@@ -149,7 +158,7 @@ function QuestView:Create(parent)
         r.icon:SetTexture(GetItemIcon(itemId) or 134400)
         local it = QRB.Database.items[itemId]
         local c = it and QRB.QUALITY_COLOR[it[1]] or { 1, 1, 1 }
-        local hex = string.format("%02x%02x%02x", math.floor(c[1]*255+0.5), math.floor(c[2]*255+0.5), math.floor(c[3]*255+0.5))
+        local hex = QRB.Style.ToHex(c)
         r.label:SetText("|cff" .. hex .. QRB.Database:ItemName(itemId) .. "|r")
         QRB.Tooltip:Attach(r, itemId, nil)
         r:Show()
@@ -162,20 +171,16 @@ function QuestView:Create(parent)
       row.icon:Hide()
       -- Gebiets-/Kategorie-Überschrift: getönte Hintergrund-Leiste + helles Gold,
       -- damit sie klar von den Quests darunter absticht.
-      if not row.qvHeaderBg then
-        local t = row:CreateTexture(nil, "BACKGROUND")
-        t:SetPoint("TOPLEFT", 0, 0); t:SetPoint("BOTTOMRIGHT", 0, 0)
-        t:SetColorTexture(0.32, 0.25, 0.12, 0.6)
-        row.qvHeaderBg = t
-      end
-      row.qvHeaderBg:Show()
-      row.label:SetText("|cffffe066" .. entry.text .. "|r")
+      QRB.Style.HeaderBar(row)
+      row.label:SetText(entry.text)
+      QRB.Style.Color(row.label, QRB.Style.GOLD_SOFT)
       row:SetScript("OnClick", nil); row:SetScript("OnEnter", nil); row:SetScript("OnLeave", nil)
     else
       row.icon:Hide()
-      if row.qvHeaderBg then row.qvHeaderBg:Hide() end
+      if row._hbar then row._hbar:Hide() end
       -- Quest eingerückt + weiß; Level klar beschriftet ("Stufe 8").
       -- Abgeschlossen -> grün ✓ + ausgegrauter Name (statt Einrückung).
+      row.label:SetTextColor(1, 1, 1, 1)
       local pre = entry.done and (QRB.CHECK .. " ") or "   "
       local nameCol = entry.done and "|cff808080" or "|cffffffff"
       row.label:SetText(pre .. nameCol .. entry.name .. "|r  |cff909090(" .. L.LVL_SHORT .. " " .. entry.level .. ")|r")
@@ -203,7 +208,8 @@ function QuestView:Create(parent)
     end
     local flat = flatten(groups, QRB.Database, self.search, self.hideCompleted)
     self.list:SetData(flat)
-    self.count:SetText(string.format(L.COUNT_QUESTS, flat.count))
+    local base = string.format(L.COUNT_QUESTS, flat.count)
+    self.count:SetText(QRB.Widgets.FormatResultCount(base, flat.hiddenCount or 0, L.COUNT_HIDDEN_DONE))
     -- Auswahl zurücksetzen, wenn die gewählte Quest nicht mehr sichtbar ist
     if self._selected then
       local stillThere = false
