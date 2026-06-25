@@ -19,6 +19,7 @@ data\givers_enUS.lua
 data\givers_deDE.lua
 
 src\Const.lua
+src\Style.lua
 src\Locale.lua
 src\Class.lua
 src\Database.lua
