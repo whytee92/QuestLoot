@@ -139,6 +139,13 @@ function QuestView:Create(parent)
     for i, r in ipairs(detail.rewardRows) do
       local itemId = entry.rewardItems[i]
       if itemId then
+        -- Favoriten-Stern (wie im Gear-/Favoriten-Tab); danach Icon + Name rechts daneben.
+        QRB.Widgets.EnsureStar(r, function()
+          QRB.Database:ToggleFavorite(itemId)
+          QRB.Widgets.SetStar(r.star, QRB.Database:IsFavorite(itemId))
+        end, L.FAV_TOOLTIP)
+        QRB.Widgets.SetStar(r.star, QRB.Database:IsFavorite(itemId))
+        r.icon:ClearAllPoints(); r.icon:SetPoint("LEFT", r.star, "RIGHT", 4, 0)
         r.icon:SetTexture(GetItemIcon(itemId) or 134400)
         local it = QRB.Database.items[itemId]
         local c = it and QRB.QUALITY_COLOR[it[1]] or { 1, 1, 1 }
