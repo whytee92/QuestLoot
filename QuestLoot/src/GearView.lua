@@ -36,40 +36,102 @@ function GearView:Create(parent)
   view:SetPoint("BOTTOMRIGHT", 0, 0)
   view.minLevel, view.maxLevel, view.search = 1, 60, ""
 
-  -- ---- Filterleiste (drei Zeilen) ----
+  -- ---- CORE Filterleiste (immer sichtbar, eine Zeile) ----
   local bar = CreateFrame("Frame", nil, view)
-  bar:SetPoint("TOPLEFT", 12, -6); bar:SetPoint("TOPRIGHT", -12, -6); bar:SetHeight(80)
+  bar:SetPoint("TOPLEFT", 12, -6); bar:SetPoint("TOPRIGHT", -12, -6); bar:SetHeight(28)
 
+  -- Helper: kleines Section-Label (nutzt Style.SectionLabel intern)
   local function label(text, anchor, x)
-    local fs = bar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    fs:SetText(text)
+    local fs = QRB.Style.SectionLabel(bar, text)
     if anchor then fs:SetPoint("LEFT", anchor, "RIGHT", x or 10, 0)
-    else fs:SetPoint("TOPLEFT", 0, 0) end
-    return fs
-  end
-  -- Startlabel einer neuen Zeile (unter dem Startlabel der Zeile darüber).
-  local function rowLabel(text, above)
-    local fs = bar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    fs:SetText(text); fs:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -12)
+    else fs:SetPoint("LEFT", 0, 0) end
     return fs
   end
 
-  -- Zeile 1: Level / Klasse / Qualität
+  -- Zeile 1 (CORE): Level / Klasse / Suche / moreBtn / Reset
   local lvlLbl = label(L.LBL_LEVEL)
   local fromBox = QRB.Widgets.CreateLevelBox(bar, 30); fromBox:SetPoint("LEFT", lvlLbl, "RIGHT", 6, 0)
   local toLbl = label(L.LBL_TO, fromBox, 6)
   local toBox = QRB.Widgets.CreateLevelBox(bar, 30); toBox:SetPoint("LEFT", toLbl, "RIGHT", 6, 0)
 
   local clsLbl = label(L.LBL_CLASS, toBox, 12)
-  local classDD = QRB.Widgets.CreateDropdown(bar, 116, function(v) view.classToken = v; view:Refresh() end)
+  local classDD = QRB.Widgets.CreateDropdown(bar, 110, function(v) view.classToken = v; view:Refresh() end)
   classDD:SetPoint("LEFT", clsLbl, "RIGHT", 6, 0)
   local CLASS_LIST = { "WARRIOR","PALADIN","HUNTER","ROGUE","PRIEST","SHAMAN","MAGE","WARLOCK","DRUID" }
   local classOpts = {}
   for _, c in ipairs(CLASS_LIST) do classOpts[#classOpts + 1] = { value = c, text = QRB.CLASS_NAME[c] or c } end
   classDD:SetOptions(classOpts)
 
-  local qLbl = label(L.LBL_QUALITY, classDD, 10)
-  local qualDD = QRB.Widgets.CreateDropdown(bar, 120, function(v) view.qualityFilter = v; view:Refresh() end)
+  local searchLbl = label(L.LBL_SEARCH, classDD, 10)
+  local search = CreateFrame("EditBox", nil, bar, "InputBoxTemplate")
+  search:SetSize(130, 20); search:SetAutoFocus(false)
+  search:SetPoint("LEFT", searchLbl, "RIGHT", 8, 0)
+  search:SetScript("OnTextChanged", function(self) view.search = self:GetText(); view:Refresh() end)
+  search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+
+  -- "More filters" toggle button (right side of core bar)
+  local moreBtn = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
+  moreBtn:SetSize(110, 20)
+  moreBtn:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
+
+  -- Reset button (to the left of moreBtn)
+  local reset = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
+  reset:SetSize(100, 20)
+  reset:SetPoint("RIGHT", moreBtn, "LEFT", -6, 0)
+  reset:SetText(L.RESET)
+  reset:SetScript("OnClick", function() view:ResetFilters() end)
+
+  -- ---- ADVANCED panel (collapsible, hidden by default) ----
+  local advPanel = CreateFrame("Frame", nil, view)
+  advPanel:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -2)
+  advPanel:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT", 0, -2)
+  advPanel:SetHeight(56)
+
+  -- Helper for labels inside advPanel
+  local function advLabel(text, anchor, x, yOff)
+    local fs = QRB.Style.SectionLabel(advPanel, text)
+    if anchor then
+      fs:SetPoint("LEFT", anchor, "RIGHT", x or 8, yOff or 0)
+    else
+      fs:SetPoint("TOPLEFT", 0, -6)
+    end
+    return fs
+  end
+  -- Row-start helper: position a label below another label (new row in advPanel)
+  local function advRowLabel(text, above)
+    local fs = QRB.Style.SectionLabel(advPanel, text)
+    fs:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -10)
+    return fs
+  end
+
+  -- Advanced row 1: Slot / Armor / Weapon / Quality
+  local slotLbl = advLabel(L.LBL_SLOT)
+  local slotDD = QRB.Widgets.CreateDropdown(advPanel, 110, function(v) view.slot = v; view:Refresh() end)
+  slotDD:SetPoint("LEFT", slotLbl, "RIGHT", 6, 0)
+  local slotOpts = { { value = nil, text = L.OPT_ALL_SLOTS } }
+  for _, s in ipairs(QRB.SLOT_ORDER) do slotOpts[#slotOpts + 1] = { value = s, text = QRB.SLOT_LABEL[s] or s } end
+  slotDD:SetOptions(slotOpts); slotDD:SetValue(nil)
+
+  local armorLbl = advLabel(L.LBL_ARMOR, slotDD, 10)
+  local armorDD = QRB.Widgets.CreateDropdown(advPanel, 100, function(v) view.armorType = v; view:Refresh() end)
+  armorDD:SetPoint("LEFT", armorLbl, "RIGHT", 6, 0)
+  local armorOpts = { { value = nil, text = L.OPT_ALL_ARMOR } }
+  for _, a in ipairs({ "cloth", "leather", "mail", "plate", "shield" }) do
+    armorOpts[#armorOpts + 1] = { value = a, text = QRB.ARMOR_NAME[a] or a }
+  end
+  armorDD:SetOptions(armorOpts); armorDD:SetValue(nil)
+
+  local weaponLbl = advLabel(L.LBL_WEAPON, armorDD, 10)
+  local weaponDD = QRB.Widgets.CreateDropdown(advPanel, 110, function(v) view.weaponType = v; view:Refresh() end)
+  weaponDD:SetPoint("LEFT", weaponLbl, "RIGHT", 6, 0)
+  local weaponOpts = { { value = nil, text = L.OPT_ALL_WEAPON } }
+  for _, w in ipairs({ "sword","axe","mace","dagger","fist","polearm","staff","bow","crossbow","gun","wand","thrown" }) do
+    weaponOpts[#weaponOpts + 1] = { value = w, text = QRB.WEAPON_NAME[w] or w }
+  end
+  weaponDD:SetOptions(weaponOpts); weaponDD:SetValue(nil)
+
+  local qLbl = advLabel(L.LBL_QUALITY, weaponDD, 10)
+  local qualDD = QRB.Widgets.CreateDropdown(advPanel, 110, function(v) view.qualityFilter = v; view:Refresh() end)
   qualDD:SetPoint("LEFT", qLbl, "RIGHT", 6, 0)
   -- Echte WoW-Qualitätsnamen, in Qualitätsfarbe. Filter ist EXAKT diese Qualität (0 = alle).
   local qualOpts = { { value = 0, text = L.OPT_ANY_QUALITY } }
@@ -80,61 +142,23 @@ function GearView:Create(parent)
   end
   qualDD:SetOptions(qualOpts); qualDD:SetValue(0)
 
-  -- "Erledigte ausblenden" (rechts in Zeile 1). Zustand bleibt account-weit erhalten.
-  local doneCB = QRB.Widgets.CreateCheckbox(bar, L.HIDE_COMPLETED, function(checked)
-    view.hideCompleted = checked
-    if QuestLootDB then QuestLootDB.hideCompleted = checked end
-    view:Refresh()
-  end)
-  doneCB:SetPoint("LEFT", qualDD, "RIGHT", 16, 0)
-
-  -- Zeile 2: Slot / Rüstung / Waffe
-  local slotLbl = rowLabel(L.LBL_SLOT, lvlLbl)
-  local slotDD = QRB.Widgets.CreateDropdown(bar, 116, function(v) view.slot = v; view:Refresh() end)
-  slotDD:SetPoint("LEFT", slotLbl, "RIGHT", 6, 0)
-  local slotOpts = { { value = nil, text = L.OPT_ALL_SLOTS } }
-  for _, s in ipairs(QRB.SLOT_ORDER) do slotOpts[#slotOpts + 1] = { value = s, text = QRB.SLOT_LABEL[s] or s } end
-  slotDD:SetOptions(slotOpts); slotDD:SetValue(nil)
-
-  local armorLbl = label(L.LBL_ARMOR, slotDD, 10)
-  local armorDD = QRB.Widgets.CreateDropdown(bar, 110, function(v) view.armorType = v; view:Refresh() end)
-  armorDD:SetPoint("LEFT", armorLbl, "RIGHT", 6, 0)
-  local armorOpts = { { value = nil, text = L.OPT_ALL_ARMOR } }
-  for _, a in ipairs({ "cloth", "leather", "mail", "plate", "shield" }) do
-    armorOpts[#armorOpts + 1] = { value = a, text = QRB.ARMOR_NAME[a] or a }
-  end
-  armorDD:SetOptions(armorOpts); armorDD:SetValue(nil)
-
-  local weaponLbl = label(L.LBL_WEAPON, armorDD, 10)
-  local weaponDD = QRB.Widgets.CreateDropdown(bar, 120, function(v) view.weaponType = v; view:Refresh() end)
-  weaponDD:SetPoint("LEFT", weaponLbl, "RIGHT", 6, 0)
-  local weaponOpts = { { value = nil, text = L.OPT_ALL_WEAPON } }
-  for _, w in ipairs({ "sword","axe","mace","dagger","fist","polearm","staff","bow","crossbow","gun","wand","thrown" }) do
-    weaponOpts[#weaponOpts + 1] = { value = w, text = QRB.WEAPON_NAME[w] or w }
-  end
-  weaponDD:SetOptions(weaponOpts); weaponDD:SetValue(nil)
-
-  -- Zeile 3: Fraktion / Suche / Filter zurücksetzen
-  local facLbl = rowLabel(L.LBL_FACTION, slotLbl)
-  local facDD = QRB.Widgets.CreateDropdown(bar, 96, function(v) view.faction = v; view:Refresh() end)
+  -- Advanced row 2: Faction / "Hide completed" / "Only usable"
+  local facLbl = advRowLabel(L.LBL_FACTION, slotLbl)
+  local facDD = QRB.Widgets.CreateDropdown(advPanel, 96, function(v) view.faction = v; view:Refresh() end)
   facDD:SetPoint("LEFT", facLbl, "RIGHT", 6, 0)
   facDD:SetOptions({ { value = "auto", text = L.FAC_AUTO }, { value = "A", text = L.FAC_ALLIANCE },
     { value = "H", text = L.FAC_HORDE }, { value = "B", text = L.FAC_BOTH } })
 
-  local searchLbl = label(L.LBL_SEARCH, facDD, 12)
-  local search = CreateFrame("EditBox", nil, bar, "InputBoxTemplate")
-  search:SetSize(150, 20); search:SetAutoFocus(false)
-  search:SetPoint("LEFT", searchLbl, "RIGHT", 8, 0)
-  search:SetScript("OnTextChanged", function(self) view.search = self:GetText(); view:Refresh() end)
-  search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+  -- "Erledigte ausblenden" (Hide completed checkbox)
+  local doneCB = QRB.Widgets.CreateCheckbox(advPanel, L.HIDE_COMPLETED, function(checked)
+    view.hideCompleted = checked
+    if QuestLootDB then QuestLootDB.hideCompleted = checked end
+    view:Refresh()
+  end)
+  doneCB:SetPoint("LEFT", facDD, "RIGHT", 16, 0)
 
-  local reset = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
-  reset:SetSize(130, 20); reset:SetText(L.RESET)
-  reset:SetPoint("LEFT", search, "RIGHT", 12, 0)
-  reset:SetScript("OnClick", function() view:ResetFilters() end)
-
-  -- "Nur für mich nutzbar": eigene Klasse + reqLevel <= eigene Stufe.
-  local usableCB = QRB.Widgets.CreateCheckbox(bar, L.ONLY_USABLE, function(checked)
+  -- "Nur für mich nutzbar" (Only usable by me checkbox)
+  local usableCB = QRB.Widgets.CreateCheckbox(advPanel, L.ONLY_USABLE, function(checked)
     view.onlyUsable = checked
     if QuestLootDB then QuestLootDB.onlyUsable = checked end
     if checked then
@@ -143,10 +167,10 @@ function GearView:Create(parent)
     end
     view:Refresh()
   end)
-  usableCB:SetPoint("LEFT", reset, "RIGHT", 16, 0)
+  usableCB:SetPoint("LEFT", doneCB, "RIGHT", 16, 0)
 
   view.count = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  view.count:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 0, 2)
+  view.count:SetPoint("LEFT", search, "RIGHT", 8, 0)
   view.count:SetTextColor(0.78, 0.66, 0.41)
 
   local function applyLevel()
@@ -190,10 +214,8 @@ function GearView:Create(parent)
   -- Trennlinie zwischen Filterbereich und Ergebnisbereich
   local fdiv = view:CreateTexture(nil, "ARTWORK")
   fdiv:SetColorTexture(0.3, 0.26, 0.16, 0.7); fdiv:SetHeight(1)
-  fdiv:SetPoint("TOPLEFT", 12, -88); fdiv:SetPoint("TOPRIGHT", -12, -88)
 
   local body = CreateFrame("Frame", nil, view)
-  body:SetPoint("TOPLEFT", 0, -90); body:SetPoint("BOTTOMRIGHT", 0, 0)
   local leftCol = CreateFrame("Frame", nil, body)
   leftCol:SetPoint("TOPLEFT", 0, 0); leftCol:SetPoint("BOTTOMLEFT", 0, 0); leftCol:SetWidth(300)
   local rightCol = CreateFrame("Frame", nil, body)
@@ -205,6 +227,25 @@ function GearView:Create(parent)
 
   view.emptyMsg = leftCol:CreateFontString(nil, "OVERLAY", "GameFontDisable")
   view.emptyMsg:SetPoint("TOP", 0, -20); view.emptyMsg:SetText(L.NO_RESULTS); view.emptyMsg:Hide()
+
+  -- Dynamic re-layout: moves body and fdiv based on whether advanced panel is open.
+  function view:RelayoutBody()
+    local top = self.advancedOpen and 150 or 92
+    body:ClearAllPoints()
+    body:SetPoint("TOPLEFT", 0, -top); body:SetPoint("BOTTOMRIGHT", 0, 0)
+    fdiv:ClearAllPoints()
+    fdiv:SetPoint("TOPLEFT", 12, -(top - 2)); fdiv:SetPoint("TOPRIGHT", -12, -(top - 2))
+  end
+
+  -- Toggle + persistence
+  local function setAdvanced(open)
+    view.advancedOpen = open and true or false
+    if QuestLootDB then QuestLootDB.advancedOpen = view.advancedOpen end
+    advPanel:SetShown(view.advancedOpen)
+    moreBtn:SetText(L.MORE_FILTERS .. (view.advancedOpen and "  \226\150\180" or "  \226\150\190"))
+    view:RelayoutBody()
+  end
+  moreBtn:SetScript("OnClick", function() setAdvanced(not view.advancedOpen) end)
 
   function view:Refresh()
     local fac = self.faction
@@ -248,6 +289,10 @@ function GearView:Create(parent)
   doneCB:SetChecked(view.hideCompleted)
   view.onlyUsable = (QuestLootDB and QuestLootDB.onlyUsable) or false
   usableCB:SetChecked(view.onlyUsable)
+
+  -- Initialize advanced panel state (reads persistence, applies layout)
+  view.advancedOpen = (QuestLootDB and QuestLootDB.advancedOpen) or false
+  setAdvanced(view.advancedOpen)
 
   -- Live-Aktualisierung, wenn der Spieler eine Quest abgibt (nur sichtbarer Tab).
   view:RegisterEvent("QUEST_TURNED_IN")
