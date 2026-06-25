@@ -6,7 +6,7 @@ QRB.GearView = GearView
 -- Baut die flache Zeilenliste: pro Slot eine Überschrift, darunter die (nach Suche
 -- gefilterten) Item-Zeilen. Liefert zusätzlich flat.count = Anzahl Item-Zeilen.
 local function flatten(result, db, search, hideCompleted)
-  local flat, count = {}, 0
+  local flat, count, hidden = {}, 0, 0
   for _, grp in ipairs(result.groups) do
     local items = {}
     for _, item in ipairs(grp.items) do
@@ -17,6 +17,8 @@ local function flatten(result, db, search, hideCompleted)
           -- einzeilig; Quelle/Details stehen jetzt im rechten Panel.
           items[#items + 1] = { kind = "item", key = item.itemId, itemId = item.itemId,
             quality = item.quality, name = item.name, sources = item.sources, done = done }
+        else
+          hidden = hidden + 1
         end
       end
     end
@@ -26,6 +28,7 @@ local function flatten(result, db, search, hideCompleted)
     end
   end
   flat.count = count
+  flat.hiddenCount = hidden
   return flat
 end
 
@@ -184,18 +187,21 @@ function GearView:Create(parent)
     if entry.kind == "header" then
       if row.star then row.star:Hide() end
       row.icon:Hide()
-      row.label:SetText("|cffffd100" .. entry.text .. "|r")
+      QRB.Style.HeaderBar(row)
+      row.label:SetText(entry.text)
+      QRB.Style.Color(row.label, QRB.Style.GOLD_SOFT)
       row.label:SetJustifyV("MIDDLE")
       row:SetScript("OnEnter", nil); row:SetScript("OnLeave", nil); row:SetScript("OnClick", nil)
       row:SetScript("OnUpdate", nil)
     else
+      if row._hbar then row._hbar:Hide() end
       QRB.Widgets.EnsureStar(row, function() QRB.Database:ToggleFavorite(entry.itemId); view:Refresh() end, L.FAV_TOOLTIP)
       QRB.Widgets.SetStar(row.star, QRB.Database:IsFavorite(entry.itemId))
       row.icon:ClearAllPoints(); row.icon:SetPoint("LEFT", row.star, "RIGHT", 4, 0); row.icon:Show()
       row.icon:SetTexture(GetItemIcon(entry.itemId) or 134400)
       row.icon:SetDesaturated(entry.done and true or false)
       local c = QRB.QUALITY_COLOR[entry.quality] or { 1, 1, 1 }
-      local hex = string.format("%02x%02x%02x", math.floor(c[1]*255+0.5), math.floor(c[2]*255+0.5), math.floor(c[3]*255+0.5))
+      local hex = QRB.Style.ToHex(c)
       row.label:SetJustifyV("MIDDLE")
       -- Abgeschlossen (alle Quellen erledigt) -> grün ✓ + ausgegrauter Name.
       if entry.done then
@@ -324,7 +330,8 @@ function GearView:Create(parent)
       self.slot, self.qualityFilter or 0, self.armorType, self.weaponType, fac, maxReq),
       QRB.Database, self.search, self.hideCompleted)
     self.list:SetData(flat)
-    self.count:SetText(string.format(L.COUNT_REWARDS, flat.count))
+    local base = string.format(L.COUNT_REWARDS, flat.count)
+    self.count:SetText(QRB.Widgets.FormatResultCount(base, flat.hiddenCount or 0, L.COUNT_HIDDEN_DONE))
     self.emptyMsg:SetShown(flat.count == 0)
     -- Auswahl/Detail prüfen: gewähltes Item nicht mehr sichtbar -> Detail leeren
     local stillThere = false
