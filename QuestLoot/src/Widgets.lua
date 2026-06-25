@@ -173,3 +173,25 @@ function W.SetStar(star, fav)
   star.tex:SetDesaturated(not fav)
   star.tex:SetAlpha(fav and 1 or 0.45)
 end
+
+-- Pure: aus einer Liste von Filter-Specs { key, value, default, label } die
+-- Chips für aktive (value ~= default) Sekundärfilter erzeugen. Reihenfolge
+-- bleibt erhalten. Kein Frame-Zugriff -> testbar.
+function W.ActiveFilterChips(specs)
+  local chips = {}
+  for _, s in ipairs(specs) do
+    if s.value ~= s.default then
+      chips[#chips + 1] = { key = s.key, label = s.label }
+    end
+  end
+  return chips
+end
+
+-- Pure: hängt einen "· <hidden>"-Zusatz an den Basis-Zähler an, aber nur wenn
+-- hiddenCount > 0. suffixFmt enthält genau ein %d.
+function W.FormatResultCount(baseText, hiddenCount, suffixFmt)
+  if (hiddenCount or 0) > 0 then
+    return baseText .. " \194\183 " .. string.format(suffixFmt, hiddenCount)
+  end
+  return baseText
+end
