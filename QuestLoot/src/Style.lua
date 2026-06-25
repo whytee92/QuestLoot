@@ -18,12 +18,10 @@ Style.SEL         = { 0.8,   0.65,  0.2,   0.25 }  -- Auswahl-Highlight
 Style.HOVER       = { 1, 1, 1, 0.08 }              -- Hover-Highlight
 
 -- Pure: RGB(0..1) -> "rrggbb" für |cff…-Text. DRY-Ersatz für die wiederholten
--- string.format("%02x%02x%02x", ...) in allen Views.
+-- string.format("%02x%02x%02x", ...) in allen Views. Kanäle werden auf [0,1] geklemmt.
 function Style.ToHex(c)
-  local r = math.floor((c[1] or 0) * 255 + 0.5)
-  local g = math.floor((c[2] or 0) * 255 + 0.5)
-  local b = math.floor((c[3] or 0) * 255 + 0.5)
-  return string.format("%02x%02x%02x", r, g, b)
+  local function ch(v) return math.max(0, math.min(255, math.floor((v or 0) * 255 + 0.5))) end
+  return string.format("%02x%02x%02x", ch(c[1]), ch(c[2]), ch(c[3]))
 end
 
 -- Setzt eine Farb-Textur aus einer Palette-Farbe.
@@ -32,13 +30,15 @@ function Style.Fill(tex, c) tex:SetColorTexture(c[1], c[2], c[3], c[4] or 1) end
 -- Setzt eine FontString-Farbe aus einer Palette-Farbe.
 function Style.Color(fs, c) fs:SetTextColor(c[1], c[2], c[3], c[4] or 1) end
 
--- Flache Hintergrundfläche + dünner Rand auf einem Frame.
+-- Flache Hintergrundfläche + dünner Rand auf einem Frame. Reihenfolge wichtig:
+-- Rand ganzflächig im BACKGROUND-Layer (zuerst gezeichnet), Fläche 1px eingerückt
+-- im BORDER-Layer darüber -> sichtbarer 1px-Rahmen + dunkle Innenfläche.
 function Style.Panel(frame, bg, border)
-  local b = frame:CreateTexture(nil, "BACKGROUND")
-  b:SetAllPoints(); Style.Fill(b, bg or Style.BG)
-  local e = frame:CreateTexture(nil, "BORDER")
-  e:SetPoint("TOPLEFT", -1, 1); e:SetPoint("BOTTOMRIGHT", 1, -1)
-  Style.Fill(e, border or Style.BORDER)
+  local e = frame:CreateTexture(nil, "BACKGROUND")
+  e:SetAllPoints(); Style.Fill(e, border or Style.BORDER)
+  local b = frame:CreateTexture(nil, "BORDER")
+  b:SetPoint("TOPLEFT", 1, -1); b:SetPoint("BOTTOMRIGHT", -1, 1)
+  Style.Fill(b, bg or Style.BG)
   frame._bg, frame._border = b, e
   return frame
 end

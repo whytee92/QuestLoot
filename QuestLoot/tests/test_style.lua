@@ -12,7 +12,10 @@ H.test("ToHex converts 0..1 rgb to lowercase hex byte string", function()
 end)
 
 H.test("palette entries are rgb triplets", function()
-  for _, key in ipairs({ "BG", "PANEL", "BORDER", "GOLD", "TEXT", "TEXT_MUTED" }) do
+  for _, key in ipairs({
+    "BG", "PANEL", "HEADER_BG", "BORDER", "BORDER_DIM", "GOLD", "GOLD_SOFT",
+    "TEXT", "TEXT_MUTED", "TEXT_FAINT", "SEL", "HOVER",
+  }) do
     local c = S[key]
     H.truthy(type(c) == "table", key .. " is table")
     H.truthy(type(c[1]) == "number" and type(c[2]) == "number" and type(c[3]) == "number", key .. " rgb")
