@@ -169,11 +169,12 @@ function GearView:Create(parent)
     end
     view:Refresh()
   end)
-  usableCB:SetPoint("LEFT", doneCB, "RIGHT", 16, 0)
+  usableCB:SetPoint("LEFT", doneCB.label, "RIGHT", 16, 0)
 
-  view.count = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  view.count:SetPoint("LEFT", search, "RIGHT", 8, 0)
+  view.count = view:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  view.count:SetJustifyH("RIGHT")
   QRB.Style.Color(view.count, QRB.Style.GOLD_MUTED)
+  -- Position wird in RelayoutBody gesetzt (rechts knapp über der Trennlinie).
 
   local function applyLevel()
     view.minLevel, view.maxLevel = QRB.Widgets.ParseRange(fromBox:GetText(), toBox:GetText(), view.minLevel, view.maxLevel)
@@ -257,6 +258,9 @@ function GearView:Create(parent)
     body:SetPoint("TOPLEFT", 0, -top); body:SetPoint("BOTTOMRIGHT", 0, 0)
     fdiv:ClearAllPoints()
     fdiv:SetPoint("TOPLEFT", 12, -(top - 2)); fdiv:SetPoint("TOPRIGHT", -12, -(top - 2))
+    -- Zähler rechts knapp über der Trennlinie (raus aus der vollen Kernzeile)
+    self.count:ClearAllPoints()
+    self.count:SetPoint("BOTTOMRIGHT", fdiv, "TOPRIGHT", 0, 3)
   end
 
   -- Chip state: list of reusable chip buttons + RenderChips / ClearFilter methods
@@ -320,7 +324,7 @@ function GearView:Create(parent)
     view.advancedOpen = open and true or false
     if QuestLootDB then QuestLootDB.advancedOpen = view.advancedOpen end
     advPanel:SetShown(view.advancedOpen)
-    moreBtn:SetText(L.MORE_FILTERS .. (view.advancedOpen and "  \226\150\180" or "  \226\150\190"))
+    moreBtn:SetText(L.MORE_FILTERS .. (view.advancedOpen and "  ^" or "  v"))
     view:RelayoutBody()
   end
   moreBtn:SetScript("OnClick", function() setAdvanced(not view.advancedOpen) end)
